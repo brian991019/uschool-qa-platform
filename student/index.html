@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#263d59">
+    <title>學生專區｜Uschool 校園知識交流平台</title>
+
+    <link rel="icon" type="image/svg+xml" href="../assets/images/icons/uschool-qa.svg">
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <!-- 學生專區上方導覽列：預設顯示圖示，懸停或目前所在頁面才展開文字 -->
+    <header class="topbar">
+        <a href="../index.html" class="topbar-brand" aria-label="回到平台首頁">
+            <img src="../assets/images/icons/uschool-qa.svg" alt="Uschool 平台圖標">
+            <span class="topbar-brand-name">Uschool 校園知識交流平台</span>
+        </a>
+
+        <nav class="top-nav" aria-label="學生功能導覽">
+            <button class="nav-item active" type="button" data-section="askSection" aria-label="我要提問" title="我要提問">
+                <span class="nav-icon">✏️</span><span class="nav-label">我要提問</span>
+            </button>
+            <button class="nav-item" type="button" data-section="myQuestionsSection" aria-label="我的提問" title="我的提問">
+                <span class="nav-icon">📋</span><span class="nav-label">我的提問</span>
+            </button>
+            <button class="nav-item" type="button" data-section="browseSection" aria-label="問題觀摩" title="問題觀摩">
+                <span class="nav-icon">💬</span><span class="nav-label">問題觀摩</span>
+            </button>
+            <button class="nav-item" type="button" data-section="counselingSection" aria-label="心靈輔導" title="心靈輔導">
+                <span class="nav-icon">💙</span><span class="nav-label">心靈輔導</span>
+            </button>
+            <button class="nav-item" type="button" data-section="feedbackSection" aria-label="問題反饋" title="問題反饋">
+                <span class="nav-icon">📝</span><span class="nav-label">問題反饋</span>
+            </button>
+            <button class="nav-item" type="button" data-section="musicSection" aria-label="心靈充電站" title="心靈充電站">
+                <span class="nav-icon">🎧</span><span class="nav-label">心靈充電站</span>
+            </button>
+            <button class="nav-item locked" type="button" data-locked="repair" aria-label="設備報修，製作中" title="設備報修（製作中）">
+                <span class="nav-icon">🛠️</span><span class="nav-label">設備報修</span><span class="lock-icon">🔒</span>
+            </button>
+            <button class="nav-item locked" type="button" data-locked="teachers" aria-label="我的老師，製作中" title="我的老師（製作中）">
+                <span class="nav-icon">👩‍🏫</span><span class="nav-label">我的老師</span><span class="lock-icon">🔒</span>
+            </button>
+        </nav>
+
+        <!-- <div class="account-area">
+            <span class="account-role">賬號名稱</span>
+        </div> -->
+
+        <div class="account-area" id="accountArea">
+
+            <button
+                type="button"
+                class="account-button"
+                id="accountButton"
+                aria-expanded="false"
+                aria-controls="accountMenu">
+
+                <span id="accountUsername" class="account-username">
+                    使用者名稱
+                </span>
+
+                <span class="account-chevron">⌄</span>
+
+            </button>
+
+            <!-- 帳號下拉選單 -->
+            <div class="account-menu hidden" id="accountMenu">
+
+                <button type="button" id="accountSettingsButton">
+                    ⚙ 帳號設定
+                </button>
+
+            </div>
+
+        </div>
+
+    </header>
+
+    <main class="main-content">
+        <!-- 我要提問：學生專區首頁 -->
+        <section class="content-section" id="askSection">
+            <div class="welcome-heading">
+                <span class="section-tag">ASK A QUESTION</span>
+                <h1>我要提問</h1>
+                <p>選擇問題領域，描述你遇到的困難，讓合適的老師有機會提供協助。</p>
+            </div>
+
+            <div class="intro-notice">
+                <span class="notice-icon">💡</span>
+                <div>
+                    <strong>提問小提醒</strong>
+                    <p>請盡量具體描述問題，並在校定必修或其他類別中註明實際課程／領域，方便後續分派。</p>
+                </div>
+            </div>
+
+            <form id="questionForm" class="question-form" novalidate>
+                <div class="form-section-heading">
+                    <span class="step-number">01</span>
+                    <div>
+                        <h2>問題基本資料</h2>
+                        <p>先告訴我們這是一個什麼領域的問題。</p>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-field full-width">
+                        <label for="subject">問題科目 <span class="required-mark">*</span></label>
+                        <select id="subject" name="subject" required>
+                            <option value="" selected disabled>請選擇問題科目</option>
+                            <option>國文</option>
+                            <option>英文</option>
+                            <option>數學</option>
+                            <option>物理</option>
+                            <option>化學</option>
+                            <option>生物</option>
+                            <option>地科</option>
+                            <option>地理</option>
+                            <option>歷史</option>
+                            <option>公民</option>
+                            <option>資訊（程式）</option>
+                            <option value="設備故障報修">設備故障報修</option>
+                            <option>生科</option>
+                            <option>體育</option>
+                            <option>美術</option>
+                            <option value="校定必修">校定必修</option>
+                            <option>音樂</option>
+                            <option value="其他">其他</option>
+                        </select>
+                        <small class="field-help">若找不到合適的科目，請選擇「其他」，並在問題說明中補充領域。</small>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="deadline">希望回覆期限（最晚）</label>
+                        <input type="date" id="deadline" name="deadline">
+                        <small class="field-help">選填。請設定希望獲得回覆的日期。</small>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="preferredTeacher">指定教師</label>
+                        <select id="preferredTeacher" name="preferredTeacher">
+                            <option value="">不指定／由平台協助媒合</option>
+                        </select>
+                        <small class="field-help">教師資料庫尚未建立完成，之後會在此載入符合科目的教師。</small>
+                    </div>
+
+                    <!-- <div class="form-field">
+                        <label for="preferredDate">希望安排日期</label>
+                        <input type="date" id="preferredDate" name="preferredDate">
+                        <small class="field-help">在最晚日期之前你比較希望什麼時候，請列出五個可以的時間，目前先填寫偏好的日期；教師可用時段功能完成後，才會顯示實際可預約時段。</small>
+                    </div> -->
+                    
+                    <div class="form-field">
+
+                        <label>希望安排的時間</label>
+
+                        <button
+                            type="button"
+                            id="openAvailabilityModal"
+                            class="availability-open-button">
+                            📅 選擇可配合時間
+                        </button>
+
+                        <div
+                            id="availabilitySummary"
+                            class="availability-summary"
+                            aria-live="polite">
+                            尚未設定可配合時間。
+                        </div>
+                        
+                        <small class="field-help">在最晚日期之前你比較希望什麼時候，請列出五個可以的時間，目前先填寫偏好的日期</small>
+                        <small class="field-help">
+                            最多提供五組日期與時間。
+                        </small>
+
+                    </div>
+
+
+                    <div class="form-field">
+                        <label for="meetingMode">希望詢問方式 <span class="required-mark">*</span></label>
+                        <select id="meetingMode" name="meetingMode" required>
+                            <option value="" selected disabled>請選擇詢問方式</option>
+                            <option value="實體">實體</option>
+                            <option value="線上">線上</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-divider"></div>
+
+                <div class="form-section-heading">
+                    <span class="step-number">02</span>
+                    <div>
+                        <h2>描述你的問題</h2>
+                        <p>提供足夠的背景與細節，能幫助老師更快理解。</p>
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label for="questionTitle">問題標題 <span class="required-mark">*</span></label>
+                    <input type="text" id="questionTitle" name="title" maxlength="120" placeholder="讓老師一看就懂的主旨" required>
+                </div>
+
+                <div class="form-field">
+                    <div class="label-row">
+                        <label for="questionContent">問題說明 <span class="required-mark">*</span></label>
+                        <span class="char-count" id="charCount">0 / 10000</span>
+                    </div>
+                    <textarea id="questionContent" name="content" rows="9" maxlength="10000" placeholder="請詳細描述你遇到的問題、你的需求、已經嘗試過的方法，以及希望老師協助的地方。" required></textarea>
+                </div>
+
+                <!-- <div class="form-field">
+                    <label for="attachments">上傳附件</label>
+                    <input type="file" id="attachments" name="attachments" multiple
+                        accept=".mp4,.jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.txt,.ppt,.pptx,.xls,.xlsx,.csv,.py,.c,.cpp,.js,.html,.css,.java,.zip">
+                    <small class="field-help">最多 5 個檔案；本次附件合計超過 10 MB 會提醒，超過 100 MB 將無法通過檢查。附件實際上傳功能尚待串接。</small>
+                    <small class="field-help">目前支持的檔案格式包括：MP4、JPG、JPEG、PNG、GIF、WEBP、PDF、DOC、DOCX、TXT、PPT、PPTX、XLS、XLSX、CSV、PY、C、CPP、JS、HTML、CSS、JAVA、ZIP，如果有其他文件的需求請做成壓縮包，請注意不要上傳惡意文件，否則後果自負！</small>
+                    <div id="attachmentSummary" class="attachment-summary" aria-live="polite">尚未選擇附件。</div>
+                </div> -->
+                
+                <div class="form-field">
+                    <label for="attachments">上傳附件</label>
+
+                    <div class="file-upload-panel">
+
+                        <input
+                            type="file"
+                            id="attachments"
+                            name="attachments"
+                            class="file-input-hidden"
+                            multiple
+                            accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.txt,.ppt,.pptx,.xls,.xlsx,.csv,.py,.c,.cpp,.js,.html,.css,.java,.zip"
+                        >
+
+                        <label for="attachments" class="file-picker-button">
+                            <span>＋</span>
+                            選擇文件
+                        </label>
+
+                        <small class="field-help">最多 5 個檔案；本次附件合計超過 10 MB 會提醒，超過 100 MB 將無法通過檢查。</small>
+                        <small class="field-help">目前支持的檔案格式包括：JPG、JPEG、PNG、GIF、WEBP、PDF、DOC、DOCX、TXT、PPT、PPTX、XLS、XLSX、CSV、PY、C、CPP、JS、HTML、CSS、JAVA、ZIP，如果有其他文件的需求請做成壓縮包，請注意不要上傳惡意文件，否則後果自負！</small>
+
+                        <div id="attachmentSummary"
+                            class="attachment-summary"
+                            aria-live="polite">
+                            尚未選擇附件。
+                        </div>
+
+                        <!-- 已選擇的附件清單 -->
+                        <div id="attachmentTableWrap"
+                            class="attachment-table-wrap hidden">
+
+                            <table class="attachment-table">
+                                <thead>
+                                    <tr>
+                                        <th>文件名稱</th>
+                                        <th class="attachment-action-heading">操作</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="attachmentList">
+                                    <!-- JavaScript 自動產生 -->
+                                </tbody>
+                            </table>
+
+                        </div>
+
+                    </div>
+                </div>
+
+
+
+                <div class="form-divider"></div>
+
+                <div class="form-section-heading">
+                    <span class="step-number">03</span>
+                    <div>
+                        <h2>公開設定</h2>
+                        <p>由你決定是否讓其他同學在「問題觀摩」中看到這個問題。</p>
+                    </div>
+                </div>
+
+                <label class="visibility-option" for="publicConsent">
+                    <input type="checkbox" id="publicConsent" name="publicConsent">
+                    <span class="custom-check" aria-hidden="true"></span>
+                    <span class="visibility-text">
+                        <strong>我願意公開我的疑問內容</strong>
+                        <small>勾選後，問題可在問題觀摩中顯示；未勾選則只有自己與有權處理的教師／管理者可查看。</small>
+                    </span>
+                </label>
+                <p class="privacy-note">公開問題預計保留一年；未公開的個人提問會保留在「我的提問」中，不受問題觀摩期限影響。公開後仍應避免填入個人聯絡方式或敏感資料。</p>
+
+                <div class="form-actions">
+                    <button class="submit-button" type="submit">檢查提問資料</button>
+                    <button class="reset-button" type="reset">清除內容</button>
+                </div>
+                <p class="prototype-note" id="formNotice" aria-live="polite">目前完成的是表單介面；尚未連接 Firestore、附件儲存與教師通知，因此本頁不會實際送出或保存資料。</p>
+            </form>
+        </section>
+
+        <!-- 其他區塊先保留入口，後續逐區實作 -->
+        <section class="content-section hidden" id="myQuestionsSection">
+            <div class="welcome-heading"><span class="section-tag">MY QUESTIONS</span><h1>我的提問</h1><p>查看目前提問進度，以及已完成或收回的歷史提問。</p></div>
+            <div class="placeholder-card"><span>📋</span><h2>我的提問區塊</h2><p>下一階段將依工作書加入「提問進度」與「歷史記錄」兩個區域。</p></div>
+        </section>
+
+        <section class="content-section hidden" id="browseSection">
+            <div class="welcome-heading"><span class="section-tag">PUBLIC QUESTIONS</span><h1>問題觀摩</h1><p>瀏覽同學公開且尚未過期的問題。</p></div>
+            <div class="placeholder-card"><span>💬</span><h2>問題觀摩區塊</h2><p>下一階段會沿用訪客頁面的問題卡片，並加入「好問題！」附議排序。</p></div>
+        </section>
+
+        <section class="content-section hidden" id="counselingSection">
+            <div class="welcome-heading"><span class="section-tag">COUNSELING</span><h1>心靈輔導</h1><p>此區涉及個人隱私，不會出現在公開問題觀摩。</p></div>
+            <div class="placeholder-card"><span>💙</span><h2>心靈輔導預約</h2><p>後續會設計獨立的隱私提問流程，不提供公開瀏覽。</p></div>
+        </section>
+
+        <section class="content-section hidden" id="feedbackSection">
+            <div class="welcome-heading"><span class="section-tag">FEEDBACK</span><h1>問題反饋</h1><p>提供平台使用上的建議、錯誤回報或功能想法。</p></div>
+            <div class="placeholder-card"><span>📝</span><h2>問題反饋區塊</h2><p>後續會依工作書加入主旨、內容與附件欄位。</p></div>
+        </section>
+
+        <section class="content-section hidden" id="musicSection">
+            <div class="welcome-heading"><span class="section-tag">MUSIC & RELAX</span><h1>心靈充電站</h1><p>暫時放下手邊的事情，給自己一點休息時間。</p></div>
+            <div class="placeholder-card"><span>🎧</span><h2>讓音樂陪你充電</h2><p>之後會將訪客頁面現有的 Spotify 歌單嵌入這個區塊。</p></div>
+        </section>
+
+        <footer class="page-footer">Uschool 校園知識交流平台 <span>｜學生專區</span></footer>
+    </main>
+
+
+    <!-- 可配合時間彈窗 -->
+
+    <div class="availability-overlay hidden" id="availabilityModal">
+
+        <div class="availability-dialog">
+
+            <div class="availability-header">
+                <div>
+                    <h2>選擇可配合時間</h2>
+                    <p>請提供最多五組日期與時間。</p>
+                </div>
+            </div>
+
+            <div class="availability-table-wrap">
+
+                <table class="availability-table">
+
+                    <thead>
+                        <tr>
+                            <th>選項</th>
+                            <th>日期</th>
+                            <th>時間</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="availabilityRows">
+                        <!-- JavaScript 產生五組選項 -->
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="availability-footer">
+
+                <button
+                    type="button"
+                    id="cancelAvailability"
+                    class="availability-cancel">
+                    取消
+                </button>
+
+                <button
+                    type="button"
+                    id="confirmAvailability"
+                    class="availability-confirm">
+                    確定
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="./script.js"></script>
+</body>
+</html>
