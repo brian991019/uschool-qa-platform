@@ -56,6 +56,67 @@ registerTab.addEventListener("click", () => {
     message.textContent = "";
 });
 
+
+// ===== 登入成功後判斷使用者身分 =====
+
+async function routeAfterLogin(userCredential) {
+
+    const user = userCredential.user;
+
+    // 先查詢學生資料
+    const studentRef = doc(db, "users", user.uid);
+    const studentSnap = await getDoc(studentRef);
+
+    if (studentSnap.exists()) {
+
+        const studentData = studentSnap.data();
+
+        // 確認是有效學生
+        if (
+            studentData.role === "student" &&
+            studentData.status === "active"
+        ) {
+
+            window.location.href = "../student/index.html";
+            return;
+        }
+
+        // 帳號存在，但不是有效學生帳號
+        await signOut(auth);
+
+        alert("此帳號目前沒有學生專區的使用權限。");
+        return;
+    }
+
+    // 找不到學生資料，再查詢是否為教師申請者
+    const teacherRef = doc(db, "teacherApplications", user.uid);
+    const teacherSnap = await getDoc(teacherRef);
+
+    if (teacherSnap.exists()) {
+
+        const teacherData = teacherSnap.data();
+
+        if (teacherData.status === "pending") {
+
+            await signOut(auth);
+
+            alert(
+                "您的教師申請目前仍在審核中，尚未取得教師專區使用權限。"
+            );
+
+            return;
+        }
+    }
+
+    // 找不到任何有效身分資料
+    await signOut(auth);
+
+    alert(
+        "找不到此帳號的有效使用者資料，請聯絡管理員。"
+    );
+}
+
+
 // 學生註冊
 registerForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -95,8 +156,17 @@ registerForm.addEventListener("submit", async (e) => {
             createdAt: new Date()
         });
 
+        
+
         message.textContent = "註冊成功！歡迎使用";
         registerForm.reset();
+
+        console.log("[Register] Authentication 建立成功");
+
+        console.log(
+            "[Register] UID:",
+            userCredential.user.uid
+        );
 
     } catch (error) {
         console.error(error);
@@ -173,6 +243,10 @@ loginForm.addEventListener("submit", async (e) => {
 
         console.log("登入使用者：", userData);
 
+        //正式登入
+        await routeAfterLogin(userCredential);
+        return;
+
     } catch (error) {
         console.error(error);
 
@@ -185,5 +259,9 @@ loginForm.addEventListener("submit", async (e) => {
         } else {
             message.textContent = "登入失敗：" + error.message;
         }
+        if (error.code === "auth/email-already-in-use") {
+            alert("此使用者名稱已經註冊，請直接登入。");
+            return;
+}
     }
 });

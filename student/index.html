@@ -322,7 +322,8 @@
 
         <section class="content-section hidden" id="musicSection">
             <div class="welcome-heading"><span class="section-tag">MUSIC & RELAX</span><h1>心靈充電站</h1><p>暫時放下手邊的事情，給自己一點休息時間。</p></div>
-            <div class="placeholder-card"><span>🎧</span><h2>讓音樂陪你充電</h2><p>之後會將訪客頁面現有的 Spotify 歌單嵌入這個區塊。</p></div>
+            <!-- <div class="placeholder-card"><span>🎧</span><h2>讓音樂陪你充電</h2><p>之後會將訪客頁面現有的 Spotify 歌單嵌入這個區塊。</p></div> -->
+            <iframe data-testid="embed-iframe" style="border-radius:12px" src="https://open.spotify.com/embed/playlist/3KtBcvOMjj1LVvDYx0u56k?utm_source=generator&si=094514eb22ac46f0" width="100%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
         </section>
 
         <footer class="page-footer">Uschool 校園知識交流平台 <span>｜學生專區</span></footer>
@@ -385,5 +386,6 @@
     </div>
 
     <script src="./script.js"></script>
+    <script type="module" src="./auth.js"></script>
 </body>
 </html>
