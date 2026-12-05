@@ -708,3 +708,236 @@ body.modal-open {
     }
 
 }
+
+
+
+/* ===== 我的提問 ===== */
+
+.mq-block {
+    margin-top: 28px;
+    padding: 26px;
+    background: #ffffff;
+    border: 1px solid #e4e9ef;
+    border-radius: 14px;
+}
+
+.mq-heading {
+    margin-bottom: 20px;
+}
+
+.mq-heading h2 {
+    margin: 0 0 8px;
+    color: #263d59;
+    font-size: 1.35rem;
+}
+
+.mq-heading p {
+    margin: 0;
+    color: #718096;
+    font-size: 0.92rem;
+}
+
+.mq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mq-card {
+    padding: 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.mq-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.mq-card-title {
+    margin: 0;
+    color: #263d59;
+    font-size: 1.08rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.mq-status {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+/* 等待中：紅色 */
+.mq-status-waiting {
+    color: #b42318;
+    background: #fee4e2;
+}
+
+/* 已回答：綠色 */
+.mq-status-answered {
+    color: #18794e;
+    background: #dcfce7;
+}
+
+/* 已完成 */
+.mq-status-completed {
+    color: #245b87;
+    background: #e1effe;
+}
+
+/* 已收回 */
+.mq-status-withdrawn {
+    color: #667085;
+    background: #edf0f3;
+}
+
+.mq-meta {
+    margin: 12px 0;
+    color: #718096;
+    font-size: 0.82rem;
+    line-height: 1.7;
+}
+
+.mq-content {
+    margin: 14px 0;
+    color: #344054;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.mq-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.mq-action-button {
+    padding: 9px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: #263d59;
+    color: #fff;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.mq-action-button:hover {
+    background: #365575;
+}
+
+.mq-action-button:disabled,
+.mq-pagination button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.mq-text-button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #326a9a;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.mq-text-button:hover {
+    text-decoration: underline;
+}
+
+.mq-replies {
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 9px;
+    background: #f5f8fb;
+}
+
+.mq-reply-item {
+    padding: 12px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.mq-reply-item:last-child {
+    border-bottom: 0;
+}
+
+.mq-reply-item strong {
+    display: inline-block;
+    margin-right: 12px;
+    color: #263d59;
+}
+
+.mq-reply-item small {
+    color: #8793a1;
+}
+
+.mq-reply-item p {
+    margin: 9px 0 0;
+    color: #344054;
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+.mq-empty {
+    padding: 22px;
+    border-radius: 9px;
+    background: #f7f9fb;
+    color: #8793a1;
+    text-align: center;
+}
+
+.mq-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 18px;
+    margin-top: 22px;
+    color: #526477;
+    font-size: 0.9rem;
+}
+
+.mq-pagination button {
+    padding: 8px 15px;
+    border: 1px solid #d7dee7;
+    border-radius: 7px;
+    background: #fff;
+    color: #263d59;
+    cursor: pointer;
+}
+
+.mq-pagination button:not(:disabled):hover {
+    background: #edf3f8;
+}
+
+@media (max-width: 600px) {
+
+    .mq-block {
+        padding: 16px;
+    }
+
+    .mq-card {
+        padding: 15px;
+    }
+
+    .mq-card-header {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .mq-meta {
+        line-height: 1.8;
+    }
+
+    .mq-pagination {
+        gap: 10px;
+    }
+
+}
+

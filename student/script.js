@@ -411,6 +411,12 @@ const attachmentList = document.getElementById("attachmentList");
 
 // 用陣列管理目前選取的附件
 let selectedAttachments = [];
+// 提供給 Firestore 模組讀取表單附加資料。
+window.getSelectedTimeSlots = () =>
+    selectedTimeSlots.map(slot => ({ ...slot }));
+
+window.getSelectedAttachmentCount = () =>
+    selectedAttachments.length;
 
 function formatBytes(bytes) {
     if (bytes < 1024 * 1024) {
@@ -607,36 +613,36 @@ function inspectAttachments() {
 
 
 // 目前只做資料檢查，不送入 Firestore，避免在安全規則尚未調整前造成假成功。
-questionForm.addEventListener("submit", (event) => {
-    event.preventDefault();
+// questionForm.addEventListener("submit", (event) => {
+//     event.preventDefault();
 
-    if (!questionForm.reportValidity()) return;
+//     if (!questionForm.reportValidity()) return;
 
-    const attachmentCheck = inspectAttachments();
-    if (!attachmentCheck.valid) return;
+//     const attachmentCheck = inspectAttachments();
+//     if (!attachmentCheck.valid) return;
 
-    // if (deadlineInput.value && preferredDateInput.value && preferredDateInput.value > deadlineInput.value) {
-    //     alert("希望安排日期不能晚於希望回覆期限，請重新選擇。");
-    //     return;
-    // }
+//     // if (deadlineInput.value && preferredDateInput.value && preferredDateInput.value > deadlineInput.value) {
+//     //     alert("希望安排日期不能晚於希望回覆期限，請重新選擇。");
+//     //     return;
+//     // }
 
-    const visibility = document.getElementById("publicConsent").checked ? "public" : "hidden";
-    const subject = subjectSelect.value;
-    let routingMessage = "後續通知符合此科目的教師。";
-    if (subject === "校定必修") {
-        routingMessage = "後續通知有勾選「我是必修教師」的教師。";
-    } else if (subject === "其他") {
-        routingMessage = "後續通知管理員及相關教職員，評估是否新增科目。";
-    }
+//     const visibility = document.getElementById("publicConsent").checked ? "public" : "hidden";
+//     const subject = subjectSelect.value;
+//     let routingMessage = "後續通知符合此科目的教師。";
+//     if (subject === "校定必修") {
+//         routingMessage = "後續通知有勾選「我是必修教師」的教師。";
+//     } else if (subject === "其他") {
+//         routingMessage = "後續通知管理員及相關教職員，評估是否新增科目。";
+//     }
 
-    alert(
-        `表單檢查完成！\n\n` +
-        `科目：${subject}\n` +
-        `公開設定：${visibility === "public" ? "願意公開" : "不公開"}\n` +
-        `${routingMessage}\n\n` +
-        `目前尚未連接 Firestore、附件儲存及 Email 通知，因此資料沒有送出或保存。`
-    );
-});
+//     alert(
+//         `表單檢查完成！\n\n` +
+//         `科目：${subject}\n` +
+//         `公開設定：${visibility === "public" ? "願意公開" : "不公開"}\n` +
+//         `${routingMessage}\n\n` +
+//         `目前尚未連接 Firestore、附件儲存及 Email 通知，因此資料沒有送出或保存。`
+//     );
+// });
 
 
 // questionForm.addEventListener("reset", () => {
@@ -680,6 +686,7 @@ const accountMenu = document.getElementById("accountMenu");
 
 const accountUsername = document.getElementById("accountUsername");
 const accountSettingsButton = document.getElementById("accountSettingsButton");
+const accountLogoutButton = document.getElementById("accountLogoutButton");
 
 
 // 更新使用者名稱
@@ -717,6 +724,18 @@ accountSettingsButton.addEventListener("click", () => {
     accountButton.setAttribute("aria-expanded", "false");
 
     alert("帳號設定功能正在製作中，敬請期待。");
+
+});
+
+// 點擊登出按鈕
+accountLogoutButton.addEventListener("click", () => {
+
+    accountMenu.classList.add("hidden");
+    logout = confirm("確定要登出嗎？你將會返回首頁。");
+    //alert("你已登出，將返回登入頁面。");
+    if (logout) {
+        window.location.replace("../index.html");
+    }
 
 });
 

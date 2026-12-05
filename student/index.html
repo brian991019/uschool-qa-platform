@@ -72,6 +72,9 @@
                 <button type="button" id="accountSettingsButton">
                     ⚙️ 帳號設定
                 </button>
+                <button type="button" id="accountLogoutButton">
+                    🔒 登出
+                </button>
 
             </div>
 
@@ -120,7 +123,7 @@
                             <option>地理</option>
                             <option>歷史</option>
                             <option>公民</option>
-                            <option>資訊（程式）</option>
+                            <option>資訊</option>
                             <option value="設備故障報修">設備故障報修</option>
                             <option>生科</option>
                             <option>體育</option>
@@ -301,9 +304,44 @@
         </section>
 
         <!-- 其他區塊先保留入口，後續逐區實作 -->
-        <section class="content-section hidden" id="myQuestionsSection">
+        <!-- <section class="content-section hidden" id="myQuestionsSection">
             <div class="welcome-heading"><span class="section-tag">MY QUESTIONS</span><h1>我的提問</h1><p>查看目前提問進度，以及已完成或收回的歷史提問。</p></div>
             <div class="placeholder-card"><span>📋</span><h2>我的提問區塊</h2><p>下一階段將依工作書加入「提問進度」與「歷史記錄」兩個區域。</p></div>
+        </section> -->
+        <section class="content-section hidden" id="myQuestionsSection">
+            <div class="welcome-heading">
+                <span class="section-tag">MY QUESTIONS</span>
+                <h1>我的提問</h1>
+                <p>查看目前提問進度，以及已完成或收回的歷史提問。</p>
+            </div>
+
+            <div class="mq-block">
+                <div class="mq-heading">
+                    <h2>提問進度</h2>
+                    <p>尚在處理中的提問會顯示在這裡。</p>
+                </div>
+
+                <div id="progressQuestions" class="mq-list">
+                    <p class="mq-empty">正在載入提問資料……</p>
+                </div>
+            </div>
+
+            <div class="mq-block">
+                <div class="mq-heading">
+                    <h2>歷史記錄</h2>
+                    <p>已完成或收回的提問會保留在這裡。</p>
+                </div>
+
+                <div id="historyQuestions" class="mq-list">
+                    <p class="mq-empty">正在載入歷史記錄……</p>
+                </div>
+
+                <div class="mq-pagination">
+                    <button type="button" id="historyPrev" disabled>上一頁</button>
+                    <span id="historyPageInfo">第 1 / 1 頁</span>
+                    <button type="button" id="historyNext" disabled>下一頁</button>
+                </div>
+            </div>
         </section>
 
         <section class="content-section hidden" id="browseSection">
@@ -388,5 +426,6 @@
 
     <script src="./script.js"></script>
     <script type="module" src="./auth.js"></script>
+    <script type="module" src="./my-questions.js"></script>
 </body>
 </html>
