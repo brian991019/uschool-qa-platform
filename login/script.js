@@ -161,6 +161,18 @@ registerForm.addEventListener("submit", async (e) => {
         message.textContent = "註冊成功！歡迎使用";
         registerForm.reset();
 
+        //正式登入
+        // await routeAfterLogin(userCredential);
+        // return;
+
+        // 清空註冊表單
+        registerForm.reset();
+
+        // 直接進入學生專區
+        await new Promise(resolve => setTimeout(resolve, 800));
+
+        window.location.replace("../student/index.html");
+
         console.log("[Register] Authentication 建立成功");
 
         console.log(
@@ -245,7 +257,7 @@ loginForm.addEventListener("submit", async (e) => {
 
         //正式登入
         await routeAfterLogin(userCredential);
-        return;
+        // return;
 
     } catch (error) {
         console.error(error);
