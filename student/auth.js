@@ -65,6 +65,7 @@ onAuthStateChanged(auth, async (user) => {
         // 顯示真實使用者名稱
         if (userLabel) {
 
+
             //userLabel.textContent =
             //    userData.username || userData.name || "學生";
             userLabel.textContent = userData.username || userData.name || "學生";

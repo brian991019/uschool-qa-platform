@@ -150,7 +150,7 @@ registerForm.addEventListener("submit", async (e) => {
         );
 
         const user = userCredential.user;
-        
+
         const house = document.getElementById("registerHouse").value;
 
         // 確認已選擇書院
@@ -265,7 +265,7 @@ loginForm.addEventListener("submit", async (e) => {
 
         //正式登入
         await routeAfterLogin(userCredential);
-        return;
+        // return;
 
     } catch (error) {
         console.error(error);
