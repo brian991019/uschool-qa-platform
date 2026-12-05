@@ -36,15 +36,15 @@
                 required>
 
             <button type="submit" class="submitBtn">登入</button>
-            <p id="message"></p>
+            <!-- <p id="message"></p> -->
         </form>
 
         <!-- 註冊區域 -->
         <form id="registerForm" class="hidden">
             <h2>建立帳號</h2>
+            <!--
             <div class="form-group">
                 <label for="loginRole">登入身份</label>
-<!-- 
                 <select id="loginRole" required>
                     <option value="student">學生</option>
                     <option value="teacher">老師</option>
@@ -62,6 +62,29 @@
                 placeholder="使用者帳號"
                 required>
             <br>
+
+            <!-- 學生書院選擇 -->
+
+            <div class="form-group">
+                <label for="registerHouse">所屬書院</label>
+
+                <select
+                    id="registerHouse"
+                    name="house"
+                    required>
+
+                    <option value="" disabled selected>
+                        請選擇所屬書院
+                    </option>
+
+                    <option value="馭風">馭風</option>
+                    <option value="矽晶">矽晶</option>
+                    <option value="靛織">靛織</option>
+                    <option value="曦華">曦華</option>
+
+                </select>
+            </div>
+
             <input id="registerEmail"
                 type="email"
                 placeholder="電子郵件"

@@ -1,5 +1,5 @@
-
-import { auth, db } from "../firebase.js";
+console.log("auth.js 已載入。");
+import { auth, db } from "../login/firebase.js";
 
 import {
     onAuthStateChanged,
@@ -14,7 +14,10 @@ import {
 
 // ===== 學生頁面登入驗證 =====
 
-const userLabel = document.querySelector(".user-label");
+//const userLabel = document.querySelector(".user-label");
+//WTF？這裡的 .user-label 變數在 index.html 中找不到對應的元素，導致無法顯示使用者名稱。 重新取得元素
+const userLabel = document.getElementById("UserName");
+console.log(userLabel);
 
 onAuthStateChanged(auth, async (user) => {
 
@@ -62,9 +65,13 @@ onAuthStateChanged(auth, async (user) => {
         // 顯示真實使用者名稱
         if (userLabel) {
 
-            userLabel.textContent =
-                userData.username || userData.name || "學生";
+            //userLabel.textContent =
+            //    userData.username || userData.name || "學生";
+            userLabel.textContent = userData.username || userData.name || "學生";
+            console.log("使用者名稱已更新為：", userLabel.textContent);
 
+        }else{
+            console.warn("找不到 userLabel 元素，無法顯示使用者名稱。");
         }
 
         console.log("學生登入驗證成功。");

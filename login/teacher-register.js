@@ -62,13 +62,14 @@ teacherForm.addEventListener("submit", async (e) => {
     ].map(input => input.value);
 
     const counselor = document.getElementById("counselor").checked;
+    const isRequiredCourseTeacher = document.getElementById("registerRequiredCourseTeacher").checked;
 
     if (!/^[a-z0-9_]{4,20}$/.test(username)) {
         teacherMessage.textContent = "帳號格式不正確。";
         return;
     }
 
-    if (subjects.length === 0 && !counselor) {
+    if (subjects.length === 0 && !counselor && !isRequiredCourseTeacher) {
         teacherMessage.textContent = "請至少選擇一項服務項目。";
         return;
     }
@@ -89,19 +90,63 @@ teacherForm.addEventListener("submit", async (e) => {
 
         user = credential.user;
 
+        
         // 儲存教師申請
+        // await setDoc(
+        //     doc(db, "teacherApplications", user.uid),
+        //     {
+        //         name,
+        //         username,
+        //         email,
+        //         subjects,
+        //         counselor,
+        //         isRequiredCourseTeacher,
+        //         status: "pending",
+        //         createdAt: serverTimestamp()
+        //     }
+        // );
+
+
+        const applicationData = {
+            name,
+            username,
+            email,
+            subjects,
+            counselor,
+            isRequiredCourseTeacher,
+            status: "pending",
+            createdAt: serverTimestamp()
+        };
+
+        // ===== Firebase 診斷 =====
+
+        console.log("Firebase Project:", db.app.options.projectId);
+
+        console.log("目前登入 UID:", auth.currentUser?.uid);
+
+        console.log("申請 UID:", user.uid);
+
+        console.log("資料欄位:", Object.keys(applicationData));
+
+        console.log("科目數量:", subjects.length);
+
+        console.log("counselor:", typeof counselor, counselor);
+
+        console.log(
+            "isRequiredCourseTeacher:",
+            typeof isRequiredCourseTeacher,
+            isRequiredCourseTeacher
+        );
+
+        // ===== 寫入 Firestore =====
+
         await setDoc(
             doc(db, "teacherApplications", user.uid),
-            {
-                name,
-                username,
-                email,
-                subjects,
-                counselor,
-                status: "pending",
-                createdAt: serverTimestamp()
-            }
+            applicationData
         );
+
+        console.log("教師申請資料寫入成功！");
+
 
         teacherMessage.textContent =
             "申請已送出！請等待管理員審核。";

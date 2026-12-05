@@ -242,6 +242,47 @@ input {
     content: "☑";
 }
 
+/* 必修教師勾選框*/
+/* .checkbox-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 17px;
+    margin: 22px 0;
+    border: 1px solid #4446be;
+    border-radius: 10px;
+    background: #b7b8e4;
+    cursor: pointer;
+}
+
+.checkbox-option span {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.checkbox-option small {
+    color: #7c89ac;
+}
+
+.checkbox-option span::before {
+    content: "□";
+    font-size: 20px;
+    color: #7f7bad;
+    position: absolute;
+    margin-left: -17px;
+}
+
+.checkbox-option:has(input:checked) {
+    background: #c9d0e6;
+    border-color: #7372b4;
+}
+
+.checkbox-option:has(input:checked) span::before {
+    content: "☑";
+} */
+
+
 #teacherMessage {
     text-align: center;
     color: #d44;

@@ -20,6 +20,11 @@ const registerForm = document.getElementById("registerForm");
 
 const message = document.getElementById("message");
 
+
+
+
+
+
 //registerForm.classList.add("hidden");
 //loginForm.classList.add("hidden");
 
@@ -145,12 +150,24 @@ registerForm.addEventListener("submit", async (e) => {
         );
 
         const user = userCredential.user;
+        
+        const house = document.getElementById("registerHouse").value;
+
+        // 確認已選擇書院
+        const validHouses = ["馭風", "矽晶", "靛織", "曦華"];
+
+        console.log("選擇的書院：", house);
+        if (!validHouses.includes(house)) {
+            alert("請選擇所屬書院。");
+            return;
+        }
 
         // 將使用者資料儲存到 Firestore
         await setDoc(doc(db, "users", user.uid), {
             name: name,
             username: username,
             email: email,
+            house: house,
             role: "student",
             status: "active",
             createdAt: new Date()
@@ -159,14 +176,17 @@ registerForm.addEventListener("submit", async (e) => {
         
 
         message.textContent = "註冊成功！歡迎使用";
-        registerForm.reset();
-
+        
         console.log("[Register] Authentication 建立成功");
 
         console.log(
             "[Register] UID:",
             userCredential.user.uid
         );
+
+        await routeAfterLogin(userCredential);
+        console.log("登入使用者：", userData);
+        registerForm.reset();
 
     } catch (error) {
         console.error(error);
