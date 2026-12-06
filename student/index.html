@@ -8,6 +8,8 @@
 
     <link rel="icon" type="image/svg+xml" href="../assets/images/icons/uschool-qa.svg">
     <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./problem-observation.css">
+
 </head>
 <body>
     <!-- 學生專區上方導覽列：預設顯示圖示，懸停或目前所在頁面才展開文字 -->
@@ -344,10 +346,111 @@
             </div>
         </section>
 
-        <section class="content-section hidden" id="browseSection">
+        <!-- <section class="content-section hidden" id="browseSection">
             <div class="welcome-heading"><span class="section-tag">PUBLIC QUESTIONS</span><h1>問題觀摩</h1><p>瀏覽同學公開且尚未過期的問題。</p></div>
             <div class="placeholder-card"><span>💬</span><h2>問題觀摩區塊</h2><p>下一階段會沿用訪客頁面的問題卡片，並加入「好問題！」附議排序。</p></div>
+        </section> -->
+        <!-- 用這整段取代 student/index.html 目前 id="browseSection" 的整個 section -->
+        <section class="content-section hidden" id="browseSection">
+            <div class="welcome-heading">
+                <span class="section-tag">PUBLIC QUESTIONS</span>
+                <h1>問題觀摩</h1>
+                <p>瀏覽同學公開且尚未過期的問題，提供附議與友善交流。</p>
+            </div>
+
+            <!-- 瀏覽器標籤頁風格：兩個標籤各占一半寬度 -->
+            <div class="browse-tabs" role="tablist" aria-label="問題回覆狀態">
+                <button
+                    id="unansweredTab"
+                    class="browse-tab active"
+                    type="button"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="unansweredPanel">
+                    未回覆
+                </button>
+                <button
+                    id="answeredTab"
+                    class="browse-tab"
+                    type="button"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="answeredPanel">
+                    已回覆
+                </button>
+            </div>
+
+            <!-- 左側：未回覆，可留言及附議 -->
+            <div id="unansweredPanel" class="browse-tab-panel" role="tabpanel" aria-labelledby="unansweredTab">
+                <p class="browse-tab-description">
+                    以下為無回復的問題，歡迎留言，請保持禮貌，否則可能刪除並通報。
+                </p>
+
+                <section class="browse-block">
+                    <div class="browse-block-heading">
+                        <h2>好問題！</h2>
+                        <p>依照附議數量由多至少排列。</p>
+                    </div>
+                    <div class="browse-question-list" id="unansweredGoodList"></div>
+                    <div class="browse-pagination" id="unansweredGoodPagination">
+                        <button type="button" data-page-direction="-1" data-tab="unanswered" data-kind="good" disabled>上一頁</button>
+                        <span id="unansweredGoodPageInfo">第 1 / 1 頁</span>
+                        <button type="button" data-page-direction="1" data-tab="unanswered" data-kind="good" disabled>下一頁</button>
+                    </div>
+                    <p class="browse-section-reminder">每位學生對同一問題只能附議一次；再次點擊「已附議」即可取消附議。</p>
+                </section>
+
+                <section class="browse-block">
+                    <div class="browse-block-heading">
+                        <h2>問題觀摩</h2>
+                        <p>尚未獲得附議的問題，依提問時間由新到舊排列。</p>
+                    </div>
+                    <div class="browse-question-list" id="unansweredNormalList"></div>
+                    <div class="browse-pagination" id="unansweredNormalPagination">
+                        <button type="button" data-page-direction="-1" data-tab="unanswered" data-kind="normal" disabled>上一頁</button>
+                        <span id="unansweredNormalPageInfo">第 1 / 1 頁</span>
+                        <button type="button" data-page-direction="1" data-tab="unanswered" data-kind="normal" disabled>下一頁</button>
+                    </div>
+                    <p class="browse-section-reminder">歡迎留下有幫助的想法，請尊重提問者並保持禮貌。</p>
+                </section>
+            </div>
+
+            <!-- 右側：已回覆，只能查看及附議 -->
+            <div id="answeredPanel" class="browse-tab-panel hidden" role="tabpanel" aria-labelledby="answeredTab">
+                <p class="browse-tab-description">
+                    以下是已回復的項目，目前只提供查看，仍可標示為「好問題」。
+                </p>
+
+                <section class="browse-block">
+                    <div class="browse-block-heading">
+                        <h2>好問題！</h2>
+                        <p>已回覆且獲得附議的問題，依附議數量由多至少排列。</p>
+                    </div>
+                    <div class="browse-question-list" id="answeredGoodList"></div>
+                    <div class="browse-pagination" id="answeredGoodPagination">
+                        <button type="button" data-page-direction="-1" data-tab="answered" data-kind="good" disabled>上一頁</button>
+                        <span id="answeredGoodPageInfo">第 1 / 1 頁</span>
+                        <button type="button" data-page-direction="1" data-tab="answered" data-kind="good" disabled>下一頁</button>
+                    </div>
+                    <p class="browse-section-reminder">已回覆的問題仍可附議；再次點擊「已附議」即可取消附議。</p>
+                </section>
+
+                <section class="browse-block">
+                    <div class="browse-block-heading">
+                        <h2>問題觀摩</h2>
+                        <p>已回覆但尚未獲得附議的問題，依提問時間由新到舊排列。</p>
+                    </div>
+                    <div class="browse-question-list" id="answeredNormalList"></div>
+                    <div class="browse-pagination" id="answeredNormalPagination">
+                        <button type="button" data-page-direction="-1" data-tab="answered" data-kind="normal" disabled>上一頁</button>
+                        <span id="answeredNormalPageInfo">第 1 / 1 頁</span>
+                        <button type="button" data-page-direction="1" data-tab="answered" data-kind="normal" disabled>下一頁</button>
+                    </div>
+                    <p class="browse-section-reminder">本區內容僅供查看，不開放新增同學留言。</p>
+                </section>
+            </div>
         </section>
+
 
         <section class="content-section hidden" id="counselingSection">
             <div class="welcome-heading"><span class="section-tag">COUNSELING</span><h1>心靈輔導</h1><p>此區涉及個人隱私，不會出現在公開問題觀摩。</p></div>
@@ -427,5 +530,6 @@
     <script src="./script.js"></script>
     <script type="module" src="./auth.js"></script>
     <script type="module" src="./my-questions.js"></script>
+    <script type="module" src="./problem-observation.js"></script>
 </body>
 </html>

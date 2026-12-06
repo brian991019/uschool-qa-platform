@@ -436,10 +436,43 @@ async function loadReplies(questionId, panel, button) {
 }
 
 
-// ===== 刪除提問及其回覆 =====
+// // ===== 刪除提問及其回覆 =====
+
+// async function deleteQuestionAndReplies(questionId) {
+
+//     const repliesReference = collection(
+//         db,
+//         "questions",
+//         questionId,
+//         "replies"
+//     );
+
+//     const repliesSnapshot = await getDocs(repliesReference);
+
+//     // Firestore 一個 batch 最多 500 個寫入操作。
+//     // 這裡每批最多刪除 450 則回覆。
+//     const replyDocuments = repliesSnapshot.docs;
+
+//     for (let i = 0; i < replyDocuments.length; i += 450) {
+
+//         const batch = writeBatch(db);
+
+//         replyDocuments
+//             .slice(i, i + 450)
+//             .forEach(replyDocument => {
+//                 batch.delete(replyDocument.ref);
+//             });
+
+//         await batch.commit();
+
+//     }
+
+//     // 回覆刪除完成後，才刪除提問本身。
+//     await deleteDoc(doc(db, "questions", questionId));
+
+// }
 
 async function deleteQuestionAndReplies(questionId) {
-
     const repliesReference = collection(
         db,
         "questions",
@@ -447,29 +480,37 @@ async function deleteQuestionAndReplies(questionId) {
         "replies"
     );
 
-    const repliesSnapshot = await getDocs(repliesReference);
+    const endorsementsReference = collection(
+        db,
+        "questions",
+        questionId,
+        "endorsements"
+    );
 
-    // Firestore 一個 batch 最多 500 個寫入操作。
-    // 這裡每批最多刪除 450 則回覆。
-    const replyDocuments = repliesSnapshot.docs;
+    // 同時讀取回覆與附議紀錄。
+    const [repliesSnapshot, endorsementsSnapshot] = await Promise.all([
+        getDocs(repliesReference),
+        getDocs(endorsementsReference)
+    ]);
 
-    for (let i = 0; i < replyDocuments.length; i += 450) {
+    const childReferences = [
+        ...repliesSnapshot.docs.map(item => item.ref),
+        ...endorsementsSnapshot.docs.map(item => item.ref)
+    ];
 
+    // Firestore 每個 batch 最多 500 個寫入；每批保留餘裕。
+    for (let i = 0; i < childReferences.length; i += 450) {
         const batch = writeBatch(db);
 
-        replyDocuments
+        childReferences
             .slice(i, i + 450)
-            .forEach(replyDocument => {
-                batch.delete(replyDocument.ref);
-            });
+            .forEach(reference => batch.delete(reference));
 
         await batch.commit();
-
     }
 
-    // 回覆刪除完成後，才刪除提問本身。
+    // 回覆與附議紀錄刪除完成後，再刪除提問本身。
     await deleteDoc(doc(db, "questions", questionId));
-
 }
 
 
@@ -797,8 +838,13 @@ questionForm.addEventListener("submit", async event => {
             preferredTeacher:
                 document.getElementById("preferredTeacher").value || "",
 
-            attachments: [],
+            // attachments: [],
 
+            // createdAt: serverTimestamp(),
+
+            attachments: [],
+            comments: [],
+            endorsementCount: 0,
             createdAt: serverTimestamp(),
 
             updatedAt: serverTimestamp()
@@ -841,3 +887,5 @@ questionForm.addEventListener("submit", async event => {
     }
 
 });
+
+
