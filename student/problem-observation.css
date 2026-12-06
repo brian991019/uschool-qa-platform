@@ -373,3 +373,92 @@
         padding: 7px 9px;
     }
 }
+
+/* ===== 修正留言收合：hidden 必須優先於 display:grid / display:flex ===== */
+.browse-comment-list[hidden],
+.browse-comment-composer[hidden],
+.browse-comment-editor[hidden] {
+    display: none !important;
+}
+
+/* ===== 留言修改與收回 ===== */
+.browse-comment-content {
+    color: #536273;
+    font-size: 12px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.browse-comment-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 7px;
+    margin-top: 7px;
+}
+
+.browse-comment-manage-button,
+.browse-comment-cancel-button {
+    padding: 4px 9px;
+    border: 1px solid #dfe6ed;
+    border-radius: 7px;
+    background: #fff;
+    color: #58718a;
+    font-size: 10px;
+}
+
+.browse-comment-manage-button:hover,
+.browse-comment-cancel-button:hover {
+    background: #edf3f8;
+}
+
+.browse-comment-manage-button.is-danger {
+    border-color: #f0d5d5;
+    color: #a34b4b;
+}
+
+.browse-comment-manage-button.is-danger:hover {
+    background: #fff1f1;
+}
+
+.browse-comment-editor {
+    margin-top: 9px;
+    padding: 9px;
+    border: 1px solid #e4eaf0;
+    border-radius: 9px;
+    background: #f8fafc;
+}
+
+.browse-comment-edit-input {
+    display: block;
+    width: 100%;
+    min-height: 75px;
+    resize: vertical;
+    padding: 8px 9px;
+    border: 1px solid #dce4ec;
+    border-radius: 8px;
+    outline: none;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.browse-comment-edit-input:focus {
+    border-color: #83acd0;
+    box-shadow: 0 0 0 3px #4b91d11a;
+}
+
+.browse-comment-edit-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.browse-comment-submit-button:disabled,
+.browse-comment-manage-button:disabled,
+.browse-comment-cancel-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

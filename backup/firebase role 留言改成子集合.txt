@@ -1,0 +1,509 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+function isActiveStudent() {
+    return request.auth != null
+        && exists(
+            /databases/$(database)/documents/users/$(request.auth.uid)
+        )
+        && get(
+            /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.role == "student"
+        && get(
+            /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.status == "active";
+}
+
+function ownsQuestion(questionId) {
+    return isActiveStudent()
+        && get(
+            /databases/$(database)/documents/questions/$(questionId)
+        ).data.authorId == request.auth.uid;
+}
+
+
+    
+  match /users/{userId} {
+  
+      // 只能讀取自己的個人資料
+      allow read: if request.auth != null
+                  && request.auth.uid == userId;
+  
+      // 學生只能建立自己的學生帳號
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+  
+                    && request.resource.data.role == "student"
+                    && request.resource.data.status == "active"
+  
+                    // 書院驗證
+                    && request.resource.data.house is string
+                    && request.resource.data.house in [
+                        "馭風",
+                        "矽晶",
+                        "靛織",
+                        "曦華"
+                    ]
+  
+                    // 必要欄位
+                    && request.resource.data.keys().hasAll([
+                        "name",
+                        "username",
+                        "email",
+                        "house",
+                        "role",
+                        "status",
+                        "createdAt"
+                    ])
+  
+                    // 不允許額外欄位
+                    && request.resource.data.keys().hasOnly([
+                        "name",
+                        "username",
+                        "email",
+                        "house",
+                        "role",
+                        "status",
+                        "createdAt"
+                    ]);
+  
+      // 個人資料修改功能日後另外設計
+      allow update, delete: if false;
+  }
+
+  match /teacherApplications/{userId} {
+  
+      // 只能讀取自己的申請資料
+      allow read: if request.auth != null
+                  && request.auth.uid == userId;
+  
+      // 只能建立自己的教師申請
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+  
+                    && request.resource.data.status == "pending"
+  
+                    && request.resource.data.counselor is bool
+                    && request.resource.data.isRequiredCourseTeacher is bool
+  
+                    && request.resource.data.subjects is list
+                    && request.resource.data.subjects.size() <= 17
+  
+                    && request.resource.data.keys().hasAll([
+                        "name",
+                        "username",
+                        "email",
+                        "subjects",
+                        "counselor",
+                        "isRequiredCourseTeacher",
+                        "status",
+                        "createdAt"
+                    ])
+  
+                    && request.resource.data.keys().hasOnly([
+                        "name",
+                        "username",
+                        "email",
+                        "subjects",
+                        "counselor",
+                        "isRequiredCourseTeacher",
+                        "status",
+                        "createdAt"
+                    ])
+  
+                    && request.resource.data.createdAt == request.time;
+  
+      // 申請者不能自行核准或修改申請狀態
+      allow update, delete: if false;
+  }
+
+  
+  match /questions/{questionId} {
+
+      function commentDocumentPath(commentId) {
+        return /databases/$(database)/documents/questions/$(questionId)/comments/$(commentId);
+      }
+  
+      function commentKeyDocumentPath(keyId) {
+          return /databases/$(database)/documents/questions/$(questionId)/commentKeys/$(keyId);
+      }
+  
+      // 在 comments 子集合的規則內，resource 指向留言文件；
+      // 因此要透過 get(questionDocumentPath()) 讀取父問題資料。
+      function isParentQuestionRecentPublic() {
+          let parent = get(questionDocumentPath()).data;
+          return parent.status == "public"
+              && parent.createdAt is timestamp
+              && parent.createdAt >= request.time - duration.value(365, "d")
+              && parent.get("progressStatus", "waiting") != "withdrawn";
+      }
+  
+      function isParentQuestionCommentable() {
+          let parent = get(questionDocumentPath()).data;
+          return parent.status == "public"
+              && parent.createdAt is timestamp
+              && parent.createdAt >= request.time - duration.value(365, "d")
+              && parent.get("progressStatus", "waiting") == "waiting";
+      }
+
+
+      function questionDocumentPath() {
+        return /databases/$(database)/documents/questions/$(questionId);
+      }
+  
+      function currentStudentOwnsQuestion() {
+          return isActiveStudent()
+              && get(questionDocumentPath()).data.authorId == request.auth.uid;
+      }
+  
+      // 本文件必須是公開、未滿 365 天且未被收回的問題。
+      // 此函式用於問題主文件的 update 規則。
+      function isRecentPublicQuestion() {
+          return resource.data.status == "public"
+              && resource.data.createdAt is timestamp
+              && resource.data.createdAt >= request.time - duration.value(365, "d")
+              && resource.data.get("progressStatus", "waiting") != "withdrawn";
+      }
+  
+  
+      // 附議計數只有在本次交易確實建立／刪除登入者自己的附議文件時才可變動。
+      function validEndorsementCountChange() {
+          let votePath = /databases/$(database)/documents/questions/$(questionId)/endorsements/$(request.auth.uid);
+          let oldCount = resource.data.get("endorsementCount", 0);
+          let newCount = request.resource.data.get("endorsementCount", 0);
+  
+          return newCount is int
+              && (
+                  (
+                      newCount == oldCount + 1
+                      && !exists(votePath)
+                      && existsAfter(votePath)
+                  )
+                  ||
+                  (
+                      newCount == oldCount - 1
+                      && exists(votePath)
+                      && !existsAfter(votePath)
+                  )
+              );
+      }
+
+
+       // 只允許有效學生對未回覆的近期公開問題追加一則留言。
+      
+  
+      // 附議計數必須和同一筆交易中的 endorsements 子文件建立／刪除一致。
+      allow update: if isActiveStudent()
+          && isRecentPublicQuestion()
+          && request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(["endorsementCount"])
+          && validEndorsementCountChange();
+
+  
+      // 公開提問任何人可以讀取；
+      // 不公開提問只有本人可以讀取。
+      // 單筆讀取：公開問題，或本人提問。
+      allow get: if resource.data.status == "public"
+          || (
+              isActiveStudent()
+              && resource.data.authorId == request.auth.uid
+          );
+      
+      // 集合查詢：學生查詢自己的問題。
+      allow list: if isActiveStudent()
+          && resource.data.authorId == request.auth.uid;
+      
+      // 集合查詢：公開問題觀摩。
+      allow list: if resource.data.status == "public";
+  
+  
+      // 建立新提問
+      allow create: if isActiveStudent()&& request.resource.data.comments is list
+      && request.resource.data.comments.size() == 0
+      && request.resource.data.endorsementCount == 0
+  
+          && request.resource.data.keys().hasAll([
+              "title",
+              "content",
+              "subject",
+              "authorId",
+              "authorName",
+              "status",
+              "progressStatus",
+              "deadline",
+              "preferredSlots",
+              "meetingMode",
+              "preferredTeacher",
+              "attachments",
+              "createdAt",
+              "updatedAt",
+              "comments",
+              "endorsementCount"
+
+          ])
+  
+          && request.resource.data.keys().hasOnly([
+              "title",
+              "content",
+              "subject",
+              "authorId",
+              "authorName",
+              "status",
+              "progressStatus",
+              "deadline",
+              "preferredSlots",
+              "meetingMode",
+              "preferredTeacher",
+              "attachments",
+              "createdAt",
+              "updatedAt",
+              "comments",
+              "endorsementCount"
+
+          ])
+  
+          && request.resource.data.authorId == request.auth.uid
+  
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 120
+  
+          && request.resource.data.content is string
+          && request.resource.data.content.size() > 0
+          && request.resource.data.content.size() <= 10000
+  
+          && request.resource.data.subject is string
+          && request.resource.data.authorName is string
+  
+          && request.resource.data.status in ["public", "hidden"]
+          && request.resource.data.progressStatus == "waiting"
+  
+          && request.resource.data.deadline is string
+          && request.resource.data.preferredTeacher is string
+  
+          && request.resource.data.preferredSlots is list
+          && request.resource.data.preferredSlots.size() <= 5
+  
+          && request.resource.data.meetingMode in ["實體", "線上"]
+  
+          // 附件上傳功能完成前，暫時不允許保存附件資料。
+          && request.resource.data.attachments is list
+          && request.resource.data.attachments.size() == 0
+  
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+  
+  
+      // 學生只能進行指定的狀態轉換。
+      // 不允許學生自行更改問題內容、作者或公開設定。
+      allow update: if ownsQuestion(questionId)
+  
+          && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly(["progressStatus", "updatedAt"])
+  
+          && request.resource.data.updatedAt == request.time
+  
+          && (
+              (
+                  resource.data.progressStatus == "waiting"
+                  && request.resource.data.progressStatus == "withdrawn"
+              )
+  
+              ||
+  
+              (
+                  resource.data.progressStatus == "answered"
+                  && request.resource.data.progressStatus == "completed"
+              )
+  
+              ||
+  
+              (
+                  resource.data.progressStatus == "withdrawn"
+                  && request.resource.data.progressStatus == "waiting"
+              )
+          );
+  
+  
+      // 只能刪除已完成或已收回的歷史提問。
+      allow delete: if ownsQuestion(questionId)
+                    && resource.data.progressStatus
+                       in ["completed", "withdrawn"];
+  
+  
+      // 教師回覆子集合
+      match /replies/{replyId} {
+  
+          // 本題的學生本人才能查看回覆。
+          allow read: if ownsQuestion(questionId);
+  
+          // 刪除整筆歷史提問時，允許一併刪除其回覆。
+          allow delete: if ownsQuestion(questionId);
+  
+          // 教師回覆的新增及修改權限，
+          // 等教師端功能完成後再另外設定。
+          allow create, update: if false;
+  
+      }
+
+      match /endorsements/{studentId} {
+        // 前端只讀取登入學生自己的那一份附議文件。
+        allow get: if isActiveStudent()
+            && request.auth.uid == studentId;
+
+        // 問題作者刪除自己的歷史問題時，需要列出附議子文件以便清理。
+        allow list: if currentStudentOwnsQuestion();
+
+        allow create: if isActiveStudent()
+            && request.auth.uid == studentId
+            && get(questionDocumentPath()).data.status == "public"
+            && get(questionDocumentPath()).data.createdAt is timestamp
+            && get(questionDocumentPath()).data.createdAt
+                >= request.time - duration.value(365, "d")
+            && get(questionDocumentPath()).data.get("progressStatus", "waiting") != "withdrawn"
+            && request.resource.data.keys().hasAll(["studentId", "createdAt"])
+            && request.resource.data.keys().hasOnly(["studentId", "createdAt"])
+            && request.resource.data.studentId == request.auth.uid
+            && request.resource.data.createdAt == request.time
+            && getAfter(questionDocumentPath()).data.get("endorsementCount", 0)
+                == get(questionDocumentPath()).data.get("endorsementCount", 0) + 1;
+
+        // 本人取消附議時，必須同一筆交易將主文件的計數減一；
+        // 題目作者也可在刪除自己的歷史問題時清理附議子文件。
+        allow delete: if isActiveStudent()
+            && (
+                (
+                    request.auth.uid == studentId
+                    && getAfter(questionDocumentPath()).data.get("endorsementCount", 0)
+                        == get(questionDocumentPath()).data.get("endorsementCount", 0) - 1
+                )
+                || currentStudentOwnsQuestion()
+            );
+
+        allow update: if false;
+    }
+    
+      // ===== 同學留言 =====
+      match /comments/{commentId} {
+      
+          // 只有有效學生能查看近期公開問題的留言。
+          // 題目作者即使問題已過期／隱藏，也可列出資料以刪除自己的歷史問題。
+          allow get, list: if isActiveStudent()
+              && (isParentQuestionRecentPublic() || currentStudentOwnsQuestion());
+      
+          // 新增留言：每則留言是獨立文件，並且同一交易建立 commentKeys 防重複索引。
+          allow create: if isActiveStudent()
+              && isParentQuestionCommentable()
+              && request.resource.data.keys().hasAll([
+                  "authorId", "authorName", "content", "duplicateKey", "createdAt", "updatedAt"
+              ])
+              && request.resource.data.keys().hasOnly([
+                  "authorId", "authorName", "content", "duplicateKey", "createdAt", "updatedAt"
+              ])
+              && request.resource.data.authorId == request.auth.uid
+              && request.resource.data.authorName is string
+              && (
+                  request.resource.data.authorName == get(
+                      /databases/$(database)/documents/users/$(request.auth.uid)
+                  ).data.get("name", "")
+                  || request.resource.data.authorName == get(
+                      /databases/$(database)/documents/users/$(request.auth.uid)
+                  ).data.get("username", "")
+              )
+              && request.resource.data.content is string
+              && request.resource.data.content.size() > 0
+              && request.resource.data.content.size() <= 2000
+              && request.resource.data.duplicateKey is string
+              && request.resource.data.duplicateKey.matches("^[0-9a-f]{64}$")
+              && request.resource.data.createdAt == request.time
+              && request.resource.data.updatedAt == request.time
+              && getAfter(commentKeyDocumentPath(request.resource.data.duplicateKey)).data.commentId == commentId
+              && getAfter(commentKeyDocumentPath(request.resource.data.duplicateKey)).data.authorId == request.auth.uid;
+      
+          // 只有留言作者可修改自己的留言。
+          // 若內容改變，前端會在同一交易建立新 key 並刪除舊 key。
+          allow update: if isActiveStudent()
+              && isParentQuestionCommentable()
+              && resource.data.authorId == request.auth.uid
+              && request.resource.data.diff(resource.data)
+                  .affectedKeys().hasOnly(["content", "duplicateKey", "updatedAt"])
+              && request.resource.data.authorId == resource.data.authorId
+              && request.resource.data.authorName == resource.data.authorName
+              && request.resource.data.createdAt == resource.data.createdAt
+              && request.resource.data.content is string
+              && request.resource.data.content.size() > 0
+              && request.resource.data.content.size() <= 2000
+              && request.resource.data.duplicateKey is string
+              && request.resource.data.duplicateKey.matches("^[0-9a-f]{64}$")
+              && request.resource.data.updatedAt == request.time
+              && getAfter(commentKeyDocumentPath(request.resource.data.duplicateKey)).data.commentId == commentId
+              && getAfter(commentKeyDocumentPath(request.resource.data.duplicateKey)).data.authorId == request.auth.uid
+              && (
+                  request.resource.data.duplicateKey == resource.data.duplicateKey
+                  || !existsAfter(commentKeyDocumentPath(resource.data.duplicateKey))
+              );
+      
+          // 留言作者可收回自己的留言；問題作者刪除自己的歷史提問時，也可清理底下留言。
+          allow delete: if isActiveStudent()
+              && (
+                  (
+                      resource.data.authorId == request.auth.uid
+                      && isParentQuestionCommentable()
+                      && !existsAfter(commentKeyDocumentPath(resource.data.duplicateKey))
+                  )
+                  || currentStudentOwnsQuestion()
+              );
+      }
+      
+      // ===== 留言防重複索引 =====
+      // keyId 是 SHA-256；內容由前端先正規化，再把「學生 UID + 留言內容」一起雜湊。
+      // 一位學生在同一題目下，相同正規化內容只能存在一份 key 文件。
+      match /commentKeys/{keyId} {
+      
+          // 允許學生檢查自己的 key 是否存在；不存在時也必須允許 get，才能安全判斷首次留言。
+          allow get: if isActiveStudent()
+              && (
+                  !exists(commentKeyDocumentPath(keyId))
+                  || resource.data.authorId == request.auth.uid
+                  || currentStudentOwnsQuestion()
+              );
+      
+          // 題目作者刪除歷史問題時需要列出所有 key。
+          allow list: if currentStudentOwnsQuestion();
+      
+          // key 必須與同一交易建立的留言文件互相對應。
+          allow create: if isActiveStudent()
+              && request.resource.data.keys().hasAll(["authorId", "commentId", "createdAt"])
+              && request.resource.data.keys().hasOnly(["authorId", "commentId", "createdAt"])
+              && request.resource.data.authorId == request.auth.uid
+              && request.resource.data.commentId is string
+              && request.resource.data.createdAt == request.time
+              && getAfter(commentDocumentPath(request.resource.data.commentId)).data.authorId == request.auth.uid
+              && getAfter(commentDocumentPath(request.resource.data.commentId)).data.duplicateKey == keyId;
+      
+          // 留言作者在修改內容時可移除舊 key；刪除留言時也必須一起刪除 key。
+          // 題目作者可在刪除整筆歷史問題時清理所有 key。
+          allow delete: if isActiveStudent()
+              && (
+                  (
+                      resource.data.authorId == request.auth.uid
+                      && (
+                          !existsAfter(commentDocumentPath(resource.data.commentId))
+                          || getAfter(commentDocumentPath(resource.data.commentId)).data.get("duplicateKey", "") != keyId
+                      )
+                  )
+                  || currentStudentOwnsQuestion()
+              );
+      
+          allow update: if false;
+      }
+
+  
+  }
+
+  }
+}

@@ -472,33 +472,68 @@ async function loadReplies(questionId, panel, button) {
 
 // }
 
+// async function deleteQuestionAndReplies(questionId) {
+//     const repliesReference = collection(
+//         db,
+//         "questions",
+//         questionId,
+//         "replies"
+//     );
+
+//     const endorsementsReference = collection(
+//         db,
+//         "questions",
+//         questionId,
+//         "endorsements"
+//     );
+
+//     // 同時讀取回覆與附議紀錄。
+//     const [repliesSnapshot, endorsementsSnapshot] = await Promise.all([
+//         getDocs(repliesReference),
+//         getDocs(endorsementsReference)
+//     ]);
+
+//     const childReferences = [
+//         ...repliesSnapshot.docs.map(item => item.ref),
+//         ...endorsementsSnapshot.docs.map(item => item.ref)
+//     ];
+
+//     // Firestore 每個 batch 最多 500 個寫入；每批保留餘裕。
+//     for (let i = 0; i < childReferences.length; i += 450) {
+//         const batch = writeBatch(db);
+
+//         childReferences
+//             .slice(i, i + 450)
+//             .forEach(reference => batch.delete(reference));
+
+//         await batch.commit();
+//     }
+
+//     // 回覆與附議紀錄刪除完成後，再刪除提問本身。
+//     await deleteDoc(doc(db, "questions", questionId));
+// }
+
 async function deleteQuestionAndReplies(questionId) {
-    const repliesReference = collection(
-        db,
-        "questions",
-        questionId,
-        "replies"
-    );
+    const questionPath = ["questions", questionId];
 
-    const endorsementsReference = collection(
-        db,
-        "questions",
-        questionId,
-        "endorsements"
-    );
-
-    // 同時讀取回覆與附議紀錄。
-    const [repliesSnapshot, endorsementsSnapshot] = await Promise.all([
-        getDocs(repliesReference),
-        getDocs(endorsementsReference)
-    ]);
-
-    const childReferences = [
-        ...repliesSnapshot.docs.map(item => item.ref),
-        ...endorsementsSnapshot.docs.map(item => item.ref)
+    const childCollections = [
+        "replies",
+        "endorsements",
+        "comments",
+        "commentKeys"
     ];
 
-    // Firestore 每個 batch 最多 500 個寫入；每批保留餘裕。
+    const snapshots = await Promise.all(
+        childCollections.map(name =>
+            getDocs(collection(db, ...questionPath, name))
+        )
+    );
+
+    const childReferences = snapshots.flatMap(snapshot =>
+        snapshot.docs.map(item => item.ref)
+    );
+
+    // Firestore 每個 batch 最多 500 個寫入；每批最多 450 筆，保留餘裕。
     for (let i = 0; i < childReferences.length; i += 450) {
         const batch = writeBatch(db);
 
@@ -509,7 +544,7 @@ async function deleteQuestionAndReplies(questionId) {
         await batch.commit();
     }
 
-    // 回覆與附議紀錄刪除完成後，再刪除提問本身。
+    // 子集合清理完成後，再刪除提問主文件。
     await deleteDoc(doc(db, "questions", questionId));
 }
 
