@@ -336,6 +336,19 @@ contentInput.addEventListener("input", () => {
     charCount.textContent = `${contentInput.value.length} / 10000`;
 });
 
+const publicConsent = document.getElementById("publicConsent");
+const anonymousOption = document.getElementById("anonymousOption");
+const anonymousConsent = document.getElementById("anonymousConsent");
+
+publicConsent.addEventListener("change", () => {
+    anonymousOption.style.display =
+        publicConsent.checked ? "flex" : "none";
+
+    if (!publicConsent.checked) {
+        anonymousConsent.checked = false;
+    }
+});
+
 // 附件前端檢查。這只檢查使用者選取的檔案，尚未上傳至雲端。
 // const MAX_FILES = 5;
 // const WARN_BYTES = 10 * 1024 * 1024;

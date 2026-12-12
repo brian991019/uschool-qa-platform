@@ -251,7 +251,11 @@ if (!browseSection) {
         subject.textContent = question.subject || "其他";
 
         const author = document.createElement("span");
-        author.textContent = `提問者：${question.authorName || "同學"}`;
+        if (question.isAnonymous) {
+            author.textContent = "提問者：❌匿名";
+        } else {
+            author.textContent = `提問者：${question.authorName || "同學"}`;
+        }
 
         const date = document.createElement("time");
         date.textContent = formatDate(question.createdAt);

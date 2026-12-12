@@ -295,6 +295,18 @@
                         <small>勾選後，問題可在問題觀摩中顯示；未勾選則只有自己與有權處理的教師／管理者可查看。</small>
                     </span>
                 </label>
+                <br>
+
+                <!-- <label class="visibility-option" for="anonymousConsent"> -->
+                <label class="visibility-option" id="anonymousOption" for="anonymousConsent" style="display:none;">
+                    <input type="checkbox" id="anonymousConsent" name="anonymousConsent">
+                    <span class="custom-check" aria-hidden="true"></span>
+                    <span class="visibility-text">
+                        <strong>我要匿名提問</strong>
+                        <small>勾選後，你的問題一樣會公開顯示，但提問者將顯示為「❌匿名」，不會公開你的帳號名稱。</small>
+                    </span>
+                </label>
+
                 <p class="privacy-note">公開問題預計保留一年；未公開的個人提問會保留在「我的提問」中，不受問題觀摩期限影響。公開後仍應避免填入個人聯絡方式或敏感資料。</p>
 
                 <div class="form-actions">

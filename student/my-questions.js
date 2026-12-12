@@ -843,8 +843,12 @@ questionForm.addEventListener("submit", async event => {
             document.getElementById("publicConsent").checked
                 ? "public"
                 : "hidden";
-
-
+        console.log("visibility", visibility);
+        const isAnonymous = 
+            document.getElementById("anonymousConsent").checked
+                ? true
+                : false ;
+        console.log("isAnonymous", isAnonymous);
         const questionData = {
 
             title: document.getElementById("questionTitle").value.trim(),
@@ -858,6 +862,8 @@ questionForm.addEventListener("submit", async event => {
             authorName: studentName,
 
             status: visibility,
+
+            isAnonymous: isAnonymous,
 
             progressStatus: "waiting",
 
