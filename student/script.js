@@ -729,15 +729,19 @@ accountButton.addEventListener("click", () => {
 });
 
 
-// 點擊帳號設定
+// // 點擊帳號設定
+// accountSettingsButton.addEventListener("click", () => {
+
+//     accountMenu.classList.add("hidden");
+
+//     accountButton.setAttribute("aria-expanded", "false");
+
+//     alert("帳號設定功能正在製作中，敬請期待。");
+
+// });
 accountSettingsButton.addEventListener("click", () => {
-
     accountMenu.classList.add("hidden");
-
     accountButton.setAttribute("aria-expanded", "false");
-
-    alert("帳號設定功能正在製作中，敬請期待。");
-
 });
 
 // 點擊登出按鈕

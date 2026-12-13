@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#263d59">
     <title>學生專區｜Uschool 校園知識交流平台</title>
-
+    <link rel="stylesheet" href="./account-settings.css">
     <link rel="icon" type="image/svg+xml" href="../assets/images/icons/uschool-qa.svg">
     <link rel="stylesheet" href="./style.css">
     <link rel="stylesheet" href="./problem-observation.css">
@@ -539,9 +539,153 @@
 
     </div>
 
+    
+
+    <!-- ===== 帳號設定彈窗（第二階段：Firebase Authentication + Firestore） ===== -->
+    <div class="account-settings-overlay hidden" id="accountSettingsModal" aria-hidden="true">
+        <div class="as-dialog" role="dialog" aria-modal="true" aria-labelledby="accountSettingsPageTitle">
+            <aside class="as-sidebar" aria-label="帳號設定導覽">
+                <button type="button" class="as-back-button" id="accountSettingsBack">⏪ 返回</button>
+                <button type="button" class="as-side-tab active" data-settings-page="about">關於我</button>
+                <button type="button" class="as-side-tab" data-settings-page="settings">設置</button>
+            </aside>
+
+            <div class="as-main">
+                <header class="as-main-header">
+                    <h2 id="accountSettingsPageTitle">關於我</h2>
+                    <p id="accountSettingsPageDescription">查看目前的帳號等級與平台積分。</p>
+                </header>
+
+                <section class="as-content" id="accountAboutPanel">
+                    <div class="as-level-card">
+                        <div class="as-level-top">
+                            <span class="as-eyebrow">目前等級</span>
+                            <strong class="as-level-value">尚未啟用</strong>
+                        </div>
+                        <div class="as-progress-track" role="progressbar" aria-label="等級進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                            <div class="as-progress-fill"></div>
+                        </div>
+                        <p class="as-progress-caption">積分與等級系統尚未串接，暫不顯示進度。</p>
+                        <p class="as-points-line">目前積分：<strong>--</strong> / 505000</p>
+                    </div>
+
+                    <h3 class="as-section-title">平台計分方式（規劃中）</h3>
+                    <div class="as-score-list">
+                        <div class="as-score-row"><span>提出問題</span><span>每次 +100 分</span></div>
+                        <div class="as-score-row"><span>發表留言</span><span>每次 +50 分</span></div>
+                        <div class="as-score-row"><span>好問題／附議貢獻</span><span>依正式計分規則計算</span></div>
+                        <div class="as-score-row"><span>等級上限</span><span>L100（505000 分）</span></div>
+                    </div>
+                    <p class="as-note">以上為工作書中的規劃。積分功能正式啟用前，這裡不會顯示或保存任何虛構分數。</p>
+                </section>
+
+                <section class="as-content hidden" id="accountPreferencesPanel">
+                    <div class="as-settings-card">
+                        <h3>帳號識別資料</h3>
+                        <p class="as-card-description">為避免身份混淆及既有登入資料不同步，目前姓名與登入帳號暫不開放自行修改。</p>
+                        <div class="as-readonly-grid">
+                            <div class="as-field">
+                                <label for="settingsDisplayName">姓名</label>
+                                <input id="settingsDisplayName" type="text" value="登入後載入" readonly>
+                            </div>
+                            <div class="as-field">
+                                <label for="settingsUsername">登入帳號</label>
+                                <input id="settingsUsername" type="text" value="登入後載入" readonly>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="as-settings-card">
+                        <h3>修改密碼</h3>
+                        <p class="as-card-description">使用目前密碼重新驗證身分後更新密碼。密碼只交給 Firebase Authentication 處理，不會儲存在 Firestore。</p>
+                        <form id="passwordChangeForm" autocomplete="off">
+                            <div class="as-password-grid">
+                                <div class="as-field">
+                                    <label for="currentPassword">目前密碼</label>
+                                    <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" placeholder="輸入目前密碼">
+                                </div>
+                                <div class="as-field">
+                                    <label for="newPassword">新密碼</label>
+                                    <input id="newPassword" name="newPassword" type="password" autocomplete="new-password" placeholder="輸入新密碼">
+                                </div>
+                                <div class="as-field">
+                                    <label for="confirmNewPassword">再次輸入新密碼</label>
+                                    <input id="confirmNewPassword" name="confirmNewPassword" type="password" autocomplete="new-password" placeholder="再次確認新密碼">
+                                </div>
+                            </div>
+                            <button type="submit" class="as-password-submit" id="changePasswordButton">更新密碼</button>
+                            <p class="as-password-hint">更新密碼會立即生效；下次登入請使用新密碼。若忘記目前密碼，請先使用登入頁的密碼重設流程。</p>
+                        </form>
+                    </div>
+
+                    <div class="as-settings-card">
+                        <h3>通知郵箱</h3>
+                        <p class="as-card-description">主要郵箱沿用註冊時提供的聯絡地址，不會改動 Firebase 登入識別；可新增附加郵箱，並分別選擇通知類型。</p>
+
+                        <div class="as-email-card as-primary-email-card">
+                            <div class="as-email-card-header">
+                                <strong>主要郵箱</strong>
+                                <span class="as-email-badge">主要／不可移除</span>
+                            </div>
+                            <div class="as-field">
+                                <label for="primaryNotificationEmail">註冊時提供的主要郵箱</label>
+                                <input id="primaryNotificationEmail" type="email" value="登入後載入" readonly>
+                            </div>
+                            <div class="as-email-notifications as-primary-notifications">
+                                <p>此郵箱接收的通知</p>
+                                <div class="as-notification-options">
+                                    <label class="as-check-option"><input type="checkbox" value="questionReplies" data-notification-type="questionReplies"><span>我的提問收到教師回覆</span></label>
+                                    <label class="as-check-option"><input type="checkbox" value="questionComments" data-notification-type="questionComments"><span>我的提問收到同學留言</span></label>
+                                    <label class="as-check-option"><input type="checkbox" value="directMessages" data-notification-type="directMessages" disabled><span>收到站內訊息（功能規劃中）</span></label>
+                                    <label class="as-check-option"><input type="checkbox" value="systemAnnouncements" data-notification-type="systemAnnouncements"><span>平台公告與重要通知</span></label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="additionalEmailList" class="as-additional-email-list"></div>
+                        <div class="as-email-actions">
+                            <button type="button" class="as-add-email-button" id="addNotificationEmail">＋ 新增附加郵箱</button>
+                            <span class="as-email-badge">附加郵箱需完成驗證</span>
+                        </div>
+                        <p class="as-verify-note">新增郵箱會先保存為「待驗證」。目前尚未接上郵件寄送與驗證服務，因此待驗證地址不會接收郵件通知；稍後完成平台寄件服務後再開放驗證。</p>
+                    </div>
+                </section>
+
+                <template id="additionalEmailTemplate">
+                    <div class="as-email-card as-additional-email-row">
+                        <div class="as-email-card-header">
+                            <strong>附加郵箱</strong>
+                            <button type="button" class="as-remove-email">移除此郵箱</button>
+                        </div>
+                        <div class="as-field">
+                            <label>附加郵箱地址</label>
+                            <input class="as-additional-email-input" type="email" placeholder="name@example.com">
+                            <span class="as-email-error" aria-live="polite"></span>
+                        </div>
+                        <div class="as-email-notifications">
+                            <p>此郵箱接收的通知</p>
+                            <div class="as-email-notifications-inner"></div>
+                        </div>
+                    </div>
+                </template>
+
+                <footer class="as-footer">
+                    <p class="as-status" id="accountSettingsStatus" aria-live="polite">正在載入帳號設定……</p>
+                    <div class="as-footer-actions">
+                        <button type="button" class="as-discard-button" id="accountSettingsDiscard">放棄</button>
+                        <button type="button" class="as-save-button" id="accountSettingsSave">保存</button>
+                    </div>
+                </footer>
+            </div>
+        </div>
+    </div>
+
+
+
     <script src="./script.js"></script>
     <script type="module" src="./auth.js"></script>
     <script type="module" src="./my-questions.js"></script>
     <script type="module" src="./problem-observation.js"></script>
+    <script type="module" src="./account-settings.js"></script>
 </body>
 </html>
