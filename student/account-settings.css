@@ -179,3 +179,134 @@ body.account-settings-open { overflow: hidden; }
 .as-status-error { color: #b34242 !important; }
 .as-check-option input:disabled + span { color: #a0aab4; }
 .as-additional-email-input[readonly] { background: #f2f5f7 !important; color: #728092 !important; }
+
+
+
+/* ===== 帳號設定 v3：多郵箱、主郵箱選擇、LINE 連結 ===== */
+.as-primary-selector-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding: 15px;
+    border: 1px solid #dbe7f1;
+    border-radius: 10px;
+    background: #f5f9fc;
+}
+.as-primary-selector-wrap label {
+    color: #34495e;
+    font-size: 13px;
+    font-weight: 750;
+}
+.as-primary-selector-wrap select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd9e7;
+    border-radius: 8px;
+    background: #fff;
+    color: #263445;
+}
+.as-primary-selector-wrap small,
+.as-line-test-row small,
+.as-danger-card small {
+    color: #7b8998;
+    font-size: 12px;
+    line-height: 1.6;
+}
+.as-notification-email-row.is-primary-email {
+    border-color: #85afd0;
+    box-shadow: 0 0 0 2px #4b91d112;
+}
+.as-email-address-input[readonly] {
+    background: #f5f7f9;
+    color: #506174;
+}
+.as-line-status-row,
+.as-line-actions,
+.as-line-test-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.as-line-status-row {
+    justify-content: space-between;
+    margin: 12px 0;
+}
+.as-line-code-box {
+    display: grid;
+    gap: 9px;
+    margin: 14px 0;
+    padding: 15px;
+    border: 1px solid #dce8f2;
+    border-radius: 10px;
+    background: #f4f8fb;
+}
+.as-line-code-box code {
+    display: block;
+    padding: 12px;
+    border-radius: 8px;
+    background: #263d59;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 750;
+    letter-spacing: .5px;
+    overflow-wrap: anywhere;
+}
+.as-line-code-box p {
+    color: #54677a;
+    font-size: 13px;
+    line-height: 1.65;
+}
+.as-line-test-row {
+    margin-top: 15px;
+}
+.as-line-test-row button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+.as-danger-card {
+    border-color: #ead6d6;
+}
+.as-delete-request-button {
+    margin-top: 8px;
+    padding: 10px 16px;
+    border: 1px solid #d8a5a5;
+    border-radius: 8px;
+    background: #fff7f7;
+    color: #a33b3b;
+    font-weight: 700;
+}
+.as-delete-request-button:hover {
+    background: #fdeeee;
+}
+.as-delete-request-button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+.as-danger-card small {
+    display: block;
+    margin-top: 10px;
+}
+.as-notification-email-row .as-email-notifications-inner {
+    margin-top: 6px;
+}
+.as-settings-card .as-email-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 13px;
+}
+@media (max-width: 640px) {
+    .as-line-status-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .as-line-actions {
+        width: 100%;
+    }
+    .as-line-actions button {
+        flex: 1;
+    }
+}

@@ -11,6 +11,8 @@
 
 <body>
 
+    
+
     <main class="container">
         <h1>USchool</h1>
         <p class="subtitle">校園知識交流平台</p>
@@ -106,6 +108,121 @@
 
         <p id="message"></p>
     </main>
+
+    <!-- 將這段放在 loginForm / registerForm 與 message 元素之後、</main> 之前 -->
+    <div
+        id="registrationNoticeModal"
+        class="registration-notice-overlay hidden"
+        aria-hidden="true"
+    >
+        <section
+            class="registration-notice-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="registrationNoticeTitle"
+            tabindex="-1"
+        >
+            <header class="registration-notice-header">
+                <h2 id="registrationNoticeTitle">電子郵件服務使用須知</h2>
+                <p>Uschool 校園知識交流平台｜註冊前請閱讀</p>
+            </header>
+
+            <div class="registration-notice-body">
+                <section class="registration-quota-panel" aria-live="polite">
+                    <p class="registration-quota-label">目前剩餘註冊驗證名額</p>
+                    <p class="registration-quota-value">
+                        <strong id="registrationQuotaNumber">--</strong>
+                        <span id="registrationQuotaTotal">/ -- 位</span>
+                    </p>
+                    <p id="registrationQuotaLoading" class="registration-quota-message">
+                        正在取得目前名額……
+                    </p>
+                    <p id="registrationQuotaFullMessage" class="registration-quota-message hidden"></p>
+                    <p id="registrationQuotaUnavailable" class="registration-quota-message hidden"></p>
+                </section>
+
+                <p class="registration-notice-intro">
+                    本平台目前使用免費郵件服務，寄送額度有限。請逐項閱讀並勾選下列注意事項，確認後才能繼續註冊。
+                </p>
+
+                <label class="registration-notice-item">
+                    <input
+                        class="registration-notice-checkbox"
+                        type="checkbox"
+                        value="quota"
+                    >
+                    <span class="registration-notice-item-text">
+                        <strong>郵件寄送額度與註冊名額</strong>
+                        <span>
+                            Google Apps Script 個人帳號目前的 MailApp 配額為每位帳號最多 100 位收件者，配額會在首次要求後 24 小時重設；平台另外限制每個內部配額週期最多 20 位新使用者申請註冊驗證。額度用完時，註冊或通知郵件可能延後，註冊名額用完則會暫停新註冊。Google 配額可能調整，實際狀況以系統顯示為準。
+                        </span>
+                    </span>
+                </label>
+
+                <label class="registration-notice-item">
+                    <input
+                        class="registration-notice-checkbox"
+                        type="checkbox"
+                        value="spam"
+                    >
+                    <span class="registration-notice-item-text">
+                        <strong>檢查垃圾郵件匣</strong>
+                        <span>
+                            註冊驗證信可能被分類至垃圾郵件匣或其他分類。若在收件匣找不到，請檢查垃圾郵件匣；若確認是誤判，請使用郵件服務提供的「不是垃圾郵件」功能。
+                        </span>
+                    </span>
+                </label>
+
+                <label class="registration-notice-item">
+                    <input
+                        class="registration-notice-checkbox"
+                        type="checkbox"
+                        value="contacts"
+                    >
+                    <span class="registration-notice-item-text">
+                        <strong>建議將平台寄件者加入聯絡人</strong>
+                        <span>
+                            建議將 uschool.qa.platform.notice@gmail.com 加入電子郵件聯絡人，以協助郵件服務辨識寄件者；此作法無法保證郵件一定進入收件匣。
+                        </span>
+                    </span>
+                </label>
+
+                <label class="registration-notice-item">
+                    <input
+                        class="registration-notice-checkbox"
+                        type="checkbox"
+                        value="delay"
+                    >
+                    <span class="registration-notice-item-text">
+                        <strong>郵件可能延遲送達</strong>
+                        <span>
+                            平台採用排隊寄送機制。遇到寄送量較大、服務配額不足或暫時性錯誤時，驗證信及一般通知可能延後送達，請勿短時間內連續要求重寄。
+                        </span>
+                    </span>
+                </label>
+
+                <p class="registration-notice-footnote">
+                    勾選代表你已閱讀並了解以上電子郵件服務注意事項。這不代表平台能保證郵件一定送達或不會被分類為垃圾郵件。
+                </p>
+            </div>
+
+            <footer class="registration-notice-footer">
+                <button id="registrationNoticeCancel" type="button" class="registration-notice-cancel">
+                    取消
+                </button>
+                <button
+                    id="registrationNoticeConfirm"
+                    type="button"
+                    class="registration-notice-confirm"
+                    disabled
+                    title="請先讀取名額並勾選所有注意事項"
+                >
+                    確認並繼續
+                </button>
+            </footer>
+        </section>
+    </div>
+
 
     <script type="module" src="./script.js"></script>
 

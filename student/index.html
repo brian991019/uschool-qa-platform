@@ -541,7 +541,9 @@
 
     
 
-    <!-- ===== 帳號設定彈窗（第二階段：Firebase Authentication + Firestore） ===== -->
+    
+
+    <!-- ===== Uschool 帳號設定（v3：郵箱管理＋LINE 即時通知） ===== -->
     <div class="account-settings-overlay hidden" id="accountSettingsModal" aria-hidden="true">
         <div class="as-dialog" role="dialog" aria-modal="true" aria-labelledby="accountSettingsPageTitle">
             <aside class="as-sidebar" aria-label="帳號設定導覽">
@@ -576,13 +578,13 @@
                         <div class="as-score-row"><span>好問題／附議貢獻</span><span>依正式計分規則計算</span></div>
                         <div class="as-score-row"><span>等級上限</span><span>L100（505000 分）</span></div>
                     </div>
-                    <p class="as-note">以上為工作書中的規劃。積分功能正式啟用前，這裡不會顯示或保存任何虛構分數。</p>
+                    <p class="as-note">以上為工作書中的規劃。積分功能正式啟用前，這裡不會顯示或保存虛構分數。</p>
                 </section>
 
                 <section class="as-content hidden" id="accountPreferencesPanel">
                     <div class="as-settings-card">
                         <h3>帳號識別資料</h3>
-                        <p class="as-card-description">為避免身份混淆及既有登入資料不同步，目前姓名與登入帳號暫不開放自行修改。</p>
+                        <p class="as-card-description">為避免身份混淆，目前姓名與登入帳號暫不開放自行修改。</p>
                         <div class="as-readonly-grid">
                             <div class="as-field">
                                 <label for="settingsDisplayName">姓名</label>
@@ -614,52 +616,76 @@
                                 </div>
                             </div>
                             <button type="submit" class="as-password-submit" id="changePasswordButton">更新密碼</button>
-                            <p class="as-password-hint">更新密碼會立即生效；下次登入請使用新密碼。若忘記目前密碼，請先使用登入頁的密碼重設流程。</p>
+                            <p class="as-password-hint">更新密碼會立即生效；下次登入請使用新密碼。若忘記目前密碼，請使用登入頁的密碼重設流程。</p>
                         </form>
                     </div>
 
                     <div class="as-settings-card">
                         <h3>通知郵箱</h3>
-                        <p class="as-card-description">主要郵箱沿用註冊時提供的聯絡地址，不會改動 Firebase 登入識別；可新增附加郵箱，並分別選擇通知類型。</p>
+                        <p class="as-card-description">你可以新增或移除郵箱，並自由選擇其中一個作為唯一主要郵箱。主要郵箱預設接收所有已開放通知；你可以自行取消不需要的類型。</p>
 
-                        <div class="as-email-card as-primary-email-card">
-                            <div class="as-email-card-header">
-                                <strong>主要郵箱</strong>
-                                <span class="as-email-badge">主要／不可移除</span>
-                            </div>
-                            <div class="as-field">
-                                <label for="primaryNotificationEmail">註冊時提供的主要郵箱</label>
-                                <input id="primaryNotificationEmail" type="email" value="登入後載入" readonly>
-                            </div>
-                            <div class="as-email-notifications as-primary-notifications">
-                                <p>此郵箱接收的通知</p>
-                                <div class="as-notification-options">
-                                    <label class="as-check-option"><input type="checkbox" value="questionReplies" data-notification-type="questionReplies"><span>我的提問收到教師回覆</span></label>
-                                    <label class="as-check-option"><input type="checkbox" value="questionComments" data-notification-type="questionComments"><span>我的提問收到同學留言</span></label>
-                                    <label class="as-check-option"><input type="checkbox" value="directMessages" data-notification-type="directMessages" disabled><span>收到站內訊息（功能規劃中）</span></label>
-                                    <label class="as-check-option"><input type="checkbox" value="systemAnnouncements" data-notification-type="systemAnnouncements"><span>平台公告與重要通知</span></label>
-                                </div>
-                            </div>
+                        <div class="as-primary-selector-wrap">
+                            <label for="primaryEmailSelect">主要郵箱（只能選擇一個）</label>
+                            <select id="primaryEmailSelect">
+                                <option value="">請先新增郵箱</option>
+                            </select>
+                            <small>主要郵箱不能被移除；若要更換，先新增另一個郵箱並選為主要郵箱。</small>
                         </div>
 
-                        <div id="additionalEmailList" class="as-additional-email-list"></div>
+                        <div id="notificationEmailList" class="as-additional-email-list"></div>
                         <div class="as-email-actions">
-                            <button type="button" class="as-add-email-button" id="addNotificationEmail">＋ 新增附加郵箱</button>
-                            <span class="as-email-badge">附加郵箱需完成驗證</span>
+                            <button type="button" class="as-add-email-button" id="addNotificationEmail">＋ 新增郵箱</button>
+                            <span class="as-email-badge">每個郵箱都可獨立設定通知</span>
                         </div>
-                        <p class="as-verify-note">新增郵箱會先保存為「待驗證」。目前尚未接上郵件寄送與驗證服務，因此待驗證地址不會接收郵件通知；稍後完成平台寄件服務後再開放驗證。</p>
+                        <p class="as-verify-note">新增郵箱會先標記為「待驗證」。本次先完成郵箱管理及 LINE 即時通知；Email 驗證寄信會在平台寄件服務設定後啟用。未驗證的郵箱不會收到 Email。</p>
+                    </div>
+
+                    <div class="as-settings-card">
+                        <h3>LINE 即時通知</h3>
+                        <p class="as-card-description">把你的 LINE 帳號連結到 Uschool校園知識交流平台 官方帳號。完成後，當有人在你的提問下留言，平台可以傳送 LINE 訊息通知你。</p>
+                        <div class="as-line-status-row">
+                            <span id="lineConnectionStatus" class="as-email-state is-pending">尚未連結</span>
+                            <div class="as-line-actions">
+                                <button type="button" class="as-add-email-button" id="createLineLinkCode">產生連結碼</button>
+                                <button type="button" class="as-remove-email" id="unlinkLineButton" hidden>解除連結</button>
+                            </div>
+                        </div>
+                        <div class="as-line-code-box hidden" id="lineLinkCodeBox">
+                            <p>1. 先加入 Uschool校園知識交流平台 LINE 官方帳號為好友。</p>
+                            <p>2. 在 LINE 對話中傳送以下文字：</p>
+                            <code id="lineLinkCommand">LINK CODE</code>
+                            <button type="button" class="as-add-email-button" id="copyLineLinkCommand">複製連結指令</button>
+                            <p class="as-verify-note">連結碼僅能使用一次，10 分鐘後失效。請勿把連結碼提供給其他人。</p>
+                        </div>
+                        <div class="as-email-notifications">
+                            <p>LINE 接收通知類型（預設全部開啟）</p>
+                            <div id="lineNotificationOptions" class="as-notification-options"></div>
+                        </div>
+                        <div class="as-line-test-row">
+                            <button type="button" class="as-password-submit" id="sendLineTestNotification" disabled>傳送測試通知</button>
+                            <small id="lineTestHelp">完成 LINE 連結後即可測試。</small>
+                        </div>
+                        <p class="as-note">LINE 通知需要平台後端服務及官方帳號憑證；尚未完成管理員設定前，連結功能不會顯示為已啟用。</p>
+                    </div>
+
+                    <div class="as-settings-card as-danger-card">
+                        <h3>帳號管理</h3>
+                        <p class="as-card-description">提出刪除申請不會立即刪除帳號，管理員收到後會再協助處理。請先確認是否真的需要刪除。</p>
+                        <button type="button" class="as-delete-request-button" id="requestAccountDeletion">申請刪除帳號</button>
+                        <small id="accountDeletionStatus" aria-live="polite">此操作只會送出申請，不會立即刪除帳號。</small>
                     </div>
                 </section>
 
-                <template id="additionalEmailTemplate">
-                    <div class="as-email-card as-additional-email-row">
+                <template id="notificationEmailTemplate">
+                    <div class="as-email-card as-notification-email-row">
                         <div class="as-email-card-header">
-                            <strong>附加郵箱</strong>
-                            <button type="button" class="as-remove-email">移除此郵箱</button>
+                            <strong class="as-email-row-title">郵箱</strong>
+                            <span class="as-email-state is-pending">待驗證</span>
+                            <button type="button" class="as-remove-email as-remove-email-button">移除此郵箱</button>
                         </div>
                         <div class="as-field">
-                            <label>附加郵箱地址</label>
-                            <input class="as-additional-email-input" type="email" placeholder="name@example.com">
+                            <label>郵箱地址</label>
+                            <input class="as-email-address-input" type="email" placeholder="name@example.com">
                             <span class="as-email-error" aria-live="polite"></span>
                         </div>
                         <div class="as-email-notifications">
@@ -679,7 +705,6 @@
             </div>
         </div>
     </div>
-
 
 
     <script src="./script.js"></script>
