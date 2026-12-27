@@ -207,6 +207,44 @@
             <p id="teacherMessage"></p>
         </div>
         </form>
+
+        <!-- 放在登入頁 <p id="message"></p> 之後、</main> 之前。 -->
+        <section id="emailVerificationPanel" class="email-verification-panel hidden" aria-live="polite">
+            <div class="email-verification-card">
+                <div class="email-verification-icon" aria-hidden="true">✉</div>
+                <h2>驗證電子郵件</h2>
+                <p id="verificationEmailLabel" class="email-verification-address"></p>
+                <p id="verificationStatus" class="email-verification-status">
+                    註冊資料已建立，正在等待平台寄送驗證碼。通常請稍候一至數分鐘。
+                </p>
+
+                <form id="emailVerificationForm">
+                    <label for="verificationCode">8 位數驗證碼</label>
+                    <input
+                        id="verificationCode"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="one-time-code"
+                        pattern="[0-9]{8}"
+                        maxlength="8"
+                        placeholder="請輸入郵件中的 8 位數驗證碼"
+                        required
+                    >
+                    <button type="submit" class="submitBtn">驗證並完成註冊</button>
+                </form>
+
+                <div class="email-verification-actions">
+                    <button type="button" id="resendVerificationBtn">重新寄送驗證碼</button>
+                    <button type="button" id="backToLoginFromVerificationBtn">返回登入</button>
+                </div>
+
+                <p class="email-verification-hint">
+                    找不到郵件時，請檢查垃圾郵件匣及其他分類；若被誤判，請選擇「不是垃圾郵件」。
+                    驗證碼 10 分鐘內有效，最多可輸入錯誤 5 次。
+                </p>
+            </div>
+        </section>
+
     </main>
 
     <script type="module" src="./teacher-register.js"></script>

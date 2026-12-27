@@ -1,0 +1,74 @@
+Uschool 校園知識交流平台
+電子郵件通知系統：進度盤點與下一步
+日期：2026-12-26
+
+一、已知完成項目
+----------------
+1. 已建立專用 Google 寄件帳號：uschool.qa.platform.notice@gmail.com
+2. 已建立 Google Apps Script 專案。
+3. 已在 Firestore 建立 systemSettings/emailRegistrationQuota 文件。
+   已知欄位：
+   - maxRegistrations = 20
+   - remainingRegistrations = 20
+   - resetAt = 2026-12-14 20:53 左右（依 2026-12-13 使用者截圖）
+   - updatedAt = 2026-12-13 20:53 左右（依截圖）
+4. 已製作註冊須知彈窗 Patch v1，包含讀取名額文件、即時監聽、逐項勾選、滿額停用確認等介面邏輯。
+5. 已整理過 Firestore Rules 修正版與名額讀取規則保存文件。
+
+二、尚未確認或尚未完成
+----------------------
+1. 註冊須知 Patch v1 是否已合併到實際 HTML、CSS、script.js：未知，尚未收到安裝完成確認。
+2. Firestore Rules 修正版是否已發布：未知。
+3. Apps Script sendTestEmail() 是否已成功執行並收到郵件：未知。
+4. Apps Script 尚未串接 Firestore。
+5. remainingRegistrations 尚未由程式自動扣除。
+6. resetAt 尚未自動重設。截圖中的 resetAt 是 2026-12-14，至 2026-12-26 已經過期。
+7. 真正的電子郵件驗證流程尚未完成。
+8. 郵件 Queue、優先級、失敗重試、防重複處理尚未完成。
+9. 目前學生註冊仍使用 username@uschool-login.invalid 作為 Firebase Authentication 登入識別；實際輸入的 email 只是存入 users/{uid}.email。原註冊程式會直接建立 status: "active"，沒有等待外部電子郵件驗證。
+
+三、現有 Patch v1 的範圍
+------------------------
+Patch v1 只處理註冊前須知畫面與 Firestore 名額顯示。
+它會讀取 systemSettings/emailRegistrationQuota 並控制畫面按鈕。
+它不會扣名額、不會建立驗證碼、不會寄信，也不能單獨阻止直接呼叫 Firebase API 建立帳號。
+
+四、建議下一步（按順序）
+------------------------
+階段 A：先驗證現有元件
+1. 確認 Patch v1 已安裝在目前登入／註冊頁。
+2. 確認 Firestore Rules 的根層級 systemSettings get 權限已發布；若尚未發布，先保存規則文件，展示前再處理。
+3. 開啟註冊彈窗，確認它能顯示 Firestore 的 20 / 20。
+4. 如果讀不到，先檢查 Console 錯誤及 Rules，不要先開發寄信後端。
+5. 執行 Apps Script 中的 sendTestEmail()，確認真的收到郵件（包含檢查垃圾郵件匣）。
+
+階段 B：建立 MVP 電子郵件驗證
+1. 定案暫存註冊資料與使用者 UID 如何關聯。
+2. 設計驗證碼產生、有效期限、錯誤次數、重寄冷卻時間。
+3. 讓 Apps Script 寄送驗證碼。
+4. 使用者輸入正確驗證碼後，才建立或啟用正式學生資料。
+5. 註冊名額的預約與釋放規則要與驗證流程一併完成，避免寄信失敗時永久浪費名額。
+
+階段 C：通知 Queue
+1. 建立待寄送郵件資料結構。
+2. 依優先級及 createdAt 順序處理：註冊驗證、帳號信箱驗證、一般平台通知。
+3. 記錄 pending、processing、sent、failed 狀態。
+4. 加入鎖定、重試與防止重複寄送處理。
+5. 再接上學生留言、教師回覆及系統公告事件。
+
+五、重要架構提醒
+----------------
+- Apps Script MailApp 的消費者 Gmail 帳號配額目前列為每天 100 位收件者；Apps Script 配額按使用者計算，並於首次要求後 24 小時重設。Google 可變更配額。
+- MailApp 的配額是收件者數，不是只計算寄信封數。
+- Apps Script 時間觸發器可以設定每分鐘執行，但觸發時間可能浮動。
+- Apps Script 若要用 Google OAuth 存取 Firestore REST API，需有 datastore OAuth scope，且寄件 Google 帳號必須在 Firebase 所屬 Google Cloud 專案具備適當 IAM 權限。OAuth/IAM 請求會走 IAM 權限檢查，而不是一般 Firebase 用戶端 Security Rules。
+- 不要把 Google OAuth 權杖、服務帳號金鑰或可任意寄信的秘密放進前端 JavaScript 或公開 GitHub。
+- LINE Messaging API、Firebase Cloud Functions 及完整正式上線安全強化暫列期末展後。
+
+六、目前最近的實際工作
+----------------------
+先完成兩項測試：
+A. 註冊須知彈窗能否從 Firestore 讀取並顯示名額。
+B. Apps Script 的 sendTestEmail() 能否成功寄出並收到測試信。
+
+只有 A、B 兩項通過，才開始接正式驗證碼與名額預約程式。

@@ -1,7 +1,14 @@
+// import {
+//     createUserWithEmailAndPassword,
+//     signInWithEmailAndPassword,
+//     signOut
+// } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+
 import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
-    signOut
+    signOut,
+    deleteUser
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
 // import {
@@ -10,11 +17,21 @@ import {
 //     getDoc
 // } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
+// import {
+//     doc,
+//     setDoc,
+//     getDoc,
+//     onSnapshot
+// } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
 import {
     doc,
     setDoc,
     getDoc,
-    onSnapshot
+    onSnapshot,
+    collection,
+    addDoc,
+    serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 import { auth, db } from "./firebase.js";
@@ -26,6 +43,201 @@ const loginForm = document.getElementById("loginForm");
 const registerForm = document.getElementById("registerForm");
 
 const message = document.getElementById("message");
+
+// ===== Email 註冊驗證 =====
+const emailVerificationPanel = document.getElementById("emailVerificationPanel");
+const verificationEmailLabel = document.getElementById("verificationEmailLabel");
+const verificationStatus = document.getElementById("verificationStatus");
+const emailVerificationForm = document.getElementById("emailVerificationForm");
+const verificationCodeInput = document.getElementById("verificationCode");
+const resendVerificationBtn = document.getElementById("resendVerificationBtn");
+const backToLoginFromVerificationBtn = document.getElementById("backToLoginFromVerificationBtn");
+
+let stopVerificationUserListener = null;
+let stopVerificationQueueListener = null;
+let verificationRedirecting = false;
+let verificationUid = null;
+let verificationEmail = null;
+let verificationQueueId = null;
+
+function showEmailVerificationPanel(uid, email) {
+    verificationUid = uid;
+    verificationEmail = String(email || "").trim().toLowerCase();
+    verificationQueueId = `registration_${uid}`;
+    verificationRedirecting = false;
+
+    loginForm.classList.add("hidden");
+    registerForm.classList.add("hidden");
+    emailVerificationPanel.classList.remove("hidden");
+    document.body.classList.add("email-verification-active");
+    verificationEmailLabel.textContent = `驗證信將寄送至：${verificationEmail}`;
+    verificationStatus.textContent = "註冊資料已建立，正在等待平台寄送驗證碼。請稍候，並留意垃圾郵件匣。";
+    verificationCodeInput.value = "";
+    resendVerificationBtn.disabled = true;
+
+    if (stopVerificationUserListener) stopVerificationUserListener();
+    if (stopVerificationQueueListener) stopVerificationQueueListener();
+
+    const userRef = doc(db, "users", uid);
+    stopVerificationUserListener = onSnapshot(userRef, (snapshot) => {
+        if (!snapshot.exists()) return;
+        const data = snapshot.data();
+
+        if (data.status === "active" && data.emailVerified === true && !verificationRedirecting) {
+            verificationRedirecting = true;
+            verificationStatus.textContent = "電子郵件驗證成功！正在進入學生專區……";
+            window.location.href = "../student/index.html";
+        }
+    }, (error) => {
+        console.error("監聽驗證帳號狀態失敗：", error);
+        verificationStatus.textContent = "目前無法確認驗證狀態，請重新整理後登入查看。";
+    });
+
+    const queueRef = doc(db, "emailNotificationQueue", verificationQueueId);
+    stopVerificationQueueListener = onSnapshot(queueRef, (snapshot) => {
+        if (!snapshot.exists()) {
+            verificationStatus.textContent = "帳號資料已建立，但郵件任務尚未出現在佇列中。請稍後重新登入或聯絡管理員。";
+            return;
+        }
+
+        const status = snapshot.data().status;
+        if (status === "sent") {
+            resendVerificationBtn.disabled = false;
+            verificationStatus.textContent = "驗證信已寄出！請檢查收件匣、垃圾郵件匣及其他分類。驗證碼 10 分鐘內有效。";
+        } else if (status === "waiting_mail_quota") {
+            resendVerificationBtn.disabled = true;
+            verificationStatus.textContent = "目前郵件寄送額度暫時不足，已保留你的驗證任務，額度恢復後會自動寄送。";
+        } else if (status === "waiting_registration_quota") {
+            resendVerificationBtn.disabled = true;
+            verificationStatus.textContent = "本期註冊驗證名額已用完，你的任務正在等候下一個名額週期。";
+        } else if (status === "processing" || status === "pending") {
+            resendVerificationBtn.disabled = true;
+            verificationStatus.textContent = "驗證信正在排隊處理，請稍候。";
+        } else if (status === "failed") {
+            resendVerificationBtn.disabled = true;
+            verificationStatus.textContent = "驗證郵件暫時無法寄送，請稍後使用重新寄送功能。";
+        }
+
+        message.textContent = "";
+        message.hidden = true;
+    }, (error) => {
+        console.error("監聽郵件任務失敗：", error);
+        verificationStatus.textContent = "目前無法取得郵件狀態，請稍後重新整理。";
+    });
+}
+
+// 使用者送出驗證碼：建立一筆提交紀錄，由 Apps Script 後端比對私有雜湊。
+emailVerificationForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const user = auth.currentUser;
+    if (!user || user.uid !== verificationUid) {
+        verificationStatus.textContent = "登入狀態已失效，請重新登入後繼續驗證。";
+        return;
+    }
+
+    const code = verificationCodeInput.value.trim();
+    if (!/^\d{8}$/.test(code)) {
+        verificationStatus.textContent = "請輸入完整的 8 位數驗證碼。";
+        return;
+    }
+
+    verificationStatus.textContent = "驗證碼已送交系統檢查……";
+
+    try {
+        const submissionRef = await addDoc(collection(db, "emailVerificationSubmissions"), {
+            uid: user.uid,
+            code: code,
+            queueId: verificationQueueId,
+            status: "pending",
+            submittedAt: serverTimestamp()
+        });
+
+        let stopSubmissionListener = function () {};
+        stopSubmissionListener = onSnapshot(submissionRef, (snapshot) => {
+            if (!snapshot.exists()) return;
+            const result = snapshot.data();
+            if (result.status === "invalid") {
+                verificationStatus.textContent = result.resultMessage || "驗證碼不正確，請再試一次。";
+                stopSubmissionListener();
+            } else if (result.status === "expired") {
+                verificationStatus.textContent = result.resultMessage || "驗證碼已過期，請重新寄送。";
+                stopSubmissionListener();
+            } else if (result.status === "locked") {
+                verificationStatus.textContent = result.resultMessage || "驗證錯誤次數已達上限，請重新寄送。";
+                stopSubmissionListener();
+            } else if (result.status === "not_ready") {
+                verificationStatus.textContent = result.resultMessage || "驗證郵件尚未準備完成，請稍後再試。";
+                stopSubmissionListener();
+            } else if (result.status === "verified") {
+                verificationStatus.textContent = "驗證成功！正在進入學生專區……";
+                stopSubmissionListener();
+            } else if (result.status === "failed") {
+                verificationStatus.textContent = result.resultMessage || "驗證處理失敗，請聯絡管理員。";
+                stopSubmissionListener();
+            }
+        }, (error) => {
+            console.error("監聽驗證提交失敗：", error);
+            verificationStatus.textContent = "無法取得驗證結果，請稍後重新登入查看。";
+            stopSubmissionListener();
+        });
+    } catch (error) {
+        console.error(error);
+        verificationStatus.textContent = "提交驗證碼失敗：" + error.message;
+    }
+});
+
+// 重寄不會再次扣除「首次註冊名額」，但仍會消耗 Google 郵件收件者配額。
+resendVerificationBtn.addEventListener("click", async () => {
+    const user = auth.currentUser;
+    if (!user || user.uid !== verificationUid) {
+        verificationStatus.textContent = "登入狀態已失效，請重新登入後繼續。";
+        return;
+    }
+
+    resendVerificationBtn.disabled = true;
+    verificationStatus.textContent = "正在將重新寄送要求加入佇列……";
+
+    try {
+        const jobId = `resend_${user.uid}_${Date.now()}`;
+        await setDoc(doc(db, "emailNotificationQueue", jobId), {
+            uid: user.uid,
+            type: "registration_verification_resend",
+            recipient: verificationEmail,
+            priority: 1,
+            status: "pending",
+            attempts: 0,
+            createdAt: serverTimestamp()
+        });
+        verificationStatus.textContent = "重新寄送要求已排入佇列。系統有 60 秒冷卻時間，且每個帳號最多重新寄送 3 次。";
+        window.setTimeout(() => {
+            resendVerificationBtn.disabled = false;
+        }, 65000);
+    } catch (error) {
+        console.error(error);
+        verificationStatus.textContent = "無法建立重新寄送任務：" + error.message;
+        resendVerificationBtn.disabled = false;
+    }
+});
+
+backToLoginFromVerificationBtn.addEventListener("click", async () => {
+    if (stopVerificationUserListener) stopVerificationUserListener();
+    if (stopVerificationQueueListener) stopVerificationQueueListener();
+    stopVerificationUserListener = null;
+    stopVerificationQueueListener = null;
+    verificationUid = null;
+    verificationEmail = null;
+    verificationQueueId = null;
+    document.body.classList.remove("email-verification-active");
+    emailVerificationPanel.classList.add("hidden");
+    await signOut(auth);
+    loginForm.classList.remove("hidden");
+    registerForm.classList.add("hidden");
+    loginTab.classList.add("active");
+    registerTab.classList.remove("active");
+    message.hidden = false;
+    message.textContent = "你可以稍後重新登入，繼續完成電子郵件驗證。";
+});
 
 
 // ===== 註冊前電子郵件服務須知 =====
@@ -320,146 +532,299 @@ registerTab.addEventListener("click", () => {
 
 // ===== 登入成功後判斷使用者身分 =====
 
+// async function routeAfterLogin(userCredential) {
+
+//     const user = userCredential.user;
+
+//     // 先查詢學生資料
+//     const studentRef = doc(db, "users", user.uid);
+//     const studentSnap = await getDoc(studentRef);
+
+//     if (studentSnap.exists()) {
+
+//         const studentData = studentSnap.data();
+
+//         // 確認是有效學生
+//         if (
+//             studentData.role === "student" &&
+//             studentData.status === "active"
+//         ) {
+
+//             window.location.href = "../student/index.html";
+//             return;
+//         }
+
+//         // 帳號存在，但不是有效學生帳號
+//         await signOut(auth);
+
+//         alert("此帳號目前沒有學生專區的使用權限。");
+//         return;
+//     }
+
+//     // 找不到學生資料，再查詢是否為教師申請者
+//     const teacherRef = doc(db, "teacherApplications", user.uid);
+//     const teacherSnap = await getDoc(teacherRef);
+
+//     if (teacherSnap.exists()) {
+
+//         const teacherData = teacherSnap.data();
+
+//         if (teacherData.status === "pending") {
+
+//             await signOut(auth);
+
+//             alert(
+//                 "您的教師申請目前仍在審核中，尚未取得教師專區使用權限。"
+//             );
+
+//             return;
+//         }
+//     }
+
+//     // 找不到任何有效身分資料
+//     await signOut(auth);
+
+//     alert(
+//         "找不到此帳號的有效使用者資料，請聯絡管理員。"
+//     );
+// }
+
 async function routeAfterLogin(userCredential) {
-
     const user = userCredential.user;
-
-    // 先查詢學生資料
     const studentRef = doc(db, "users", user.uid);
     const studentSnap = await getDoc(studentRef);
 
     if (studentSnap.exists()) {
-
         const studentData = studentSnap.data();
 
-        // 確認是有效學生
-        if (
-            studentData.role === "student" &&
-            studentData.status === "active"
-        ) {
-
+        if (studentData.role === "student" && studentData.status === "active") {
             window.location.href = "../student/index.html";
             return;
         }
 
-        // 帳號存在，但不是有效學生帳號
-        await signOut(auth);
+        if (studentData.role === "student" && studentData.status === "pendingEmailVerification") {
+            showEmailVerificationPanel(user.uid, studentData.email);
+            return;
+        }
 
+        await signOut(auth);
         alert("此帳號目前沒有學生專區的使用權限。");
         return;
     }
 
-    // 找不到學生資料，再查詢是否為教師申請者
     const teacherRef = doc(db, "teacherApplications", user.uid);
     const teacherSnap = await getDoc(teacherRef);
 
     if (teacherSnap.exists()) {
-
         const teacherData = teacherSnap.data();
-
         if (teacherData.status === "pending") {
-
             await signOut(auth);
-
-            alert(
-                "您的教師申請目前仍在審核中，尚未取得教師專區使用權限。"
-            );
-
+            alert("您的教師申請目前仍在審核中，尚未取得教師專區使用權限。");
             return;
         }
     }
 
-    // 找不到任何有效身分資料
     await signOut(auth);
-
-    alert(
-        "找不到此帳號的有效使用者資料，請聯絡管理員。"
-    );
+    alert("找不到此帳號的有效使用者資料，請聯絡管理員。");
 }
 
 
 // 學生註冊
+// registerForm.addEventListener("submit", async (e) => {
+//     e.preventDefault();
+
+//     const name = document.getElementById("registerName").value.trim();
+//     const username = document.getElementById("registerUsername").value.trim().toLowerCase();
+//     const email = document.getElementById("registerEmail").value.trim();
+//     const password = document.getElementById("registerPassword").value;
+
+
+//     const user = userCredential.user;
+
+//     const house = document.getElementById("registerHouse").value;
+
+//     // 確認已選擇書院
+//     const validHouses = ["馭風", "矽晶", "靛織", "曦華"];
+
+//     console.log("選擇的書院：", house);
+//     if (!validHouses.includes(house)) {
+//         alert("請選擇所屬書院。");
+//         return;
+//     }
+
+//     if (!registrationNoticeAccepted) {
+//         message.textContent = "請先閱讀並確認電子郵件服務使用須知。";
+//         openRegistrationNotice();
+//         return;
+//     }
+
+//     message.textContent = "正在建立帳號……";
+
+//     // 帳號格式檢查
+//     if (!/^[a-z0-9_]{4,20}$/.test(username)) {
+//         message.textContent = "帳號必須為 4～20 位英文、數字或底線。";
+//         return;
+//     }
+
+//     try {
+//         // 建立 Firebase Authentication 帳號
+//         const authEmail = `${username}@uschool-login.invalid`;
+
+//         const userCredential = await createUserWithEmailAndPassword(
+//             auth,
+//             authEmail,
+//             password
+//         );
+
+        
+
+//         // 將使用者資料儲存到 Firestore
+//         await setDoc(doc(db, "users", user.uid), {
+//             name: name,
+//             username: username,
+//             email: email,
+//             house: house,
+//             role: "student",
+//             status: "active",
+//             createdAt: new Date()
+//         });
+
+        
+
+//         message.textContent = "註冊成功！歡迎使用";
+        
+//         console.log("[Register] Authentication 建立成功");
+
+//         console.log(
+//             "[Register] UID:",
+//             userCredential.user.uid
+//         );
+
+//         await routeAfterLogin(userCredential);
+//         console.log("登入使用者：", userData);
+//         registerForm.reset();
+
+//     } catch (error) {
+//         console.error(error);
+
+//         if (error.code === "auth/email-already-in-use") {
+//             message.textContent = "這個帳號已經被使用了。";
+//         } else if (error.code === "auth/weak-password") {
+//             message.textContent = "密碼強度不足。";
+//         } else {
+//             message.textContent = "註冊失敗：" + error.message;
+//         }
+//     }
+// });
+
+// 學生註冊：先建立待驗證帳號，再加入 Email Queue。
 registerForm.addEventListener("submit", async (e) => {
     e.preventDefault();
 
+    let createdAuthUser = null;
+    let profileCreated = false;
+
     const name = document.getElementById("registerName").value.trim();
     const username = document.getElementById("registerUsername").value.trim().toLowerCase();
-    const email = document.getElementById("registerEmail").value.trim();
+    const email = document.getElementById("registerEmail").value.trim().toLowerCase();
     const password = document.getElementById("registerPassword").value;
-
-
-    const user = userCredential.user;
-
     const house = document.getElementById("registerHouse").value;
-
-    // 確認已選擇書院
     const validHouses = ["馭風", "矽晶", "靛織", "曦華"];
-
-    console.log("選擇的書院：", house);
-    if (!validHouses.includes(house)) {
-        alert("請選擇所屬書院。");
-        return;
-    }
 
     if (!registrationNoticeAccepted) {
         message.textContent = "請先閱讀並確認電子郵件服務使用須知。";
         openRegistrationNotice();
         return;
     }
-
-    message.textContent = "正在建立帳號……";
-
-    // 帳號格式檢查
     if (!/^[a-z0-9_]{4,20}$/.test(username)) {
         message.textContent = "帳號必須為 4～20 位英文、數字或底線。";
         return;
     }
+    if (!validHouses.includes(house)) {
+        message.textContent = "請選擇所屬書院。";
+        return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        message.textContent = "請輸入有效的電子郵件地址。";
+        return;
+    }
+
+    message.textContent = "正在檢查註冊名額……";
 
     try {
-        // 建立 Firebase Authentication 帳號
+        // 前端先做友善提示；真正的 20 人限制由 Apps Script Queue 扣除。
+        const quotaSnap = await getDoc(doc(db, "systemSettings", "emailRegistrationQuota"));
+        if (!quotaSnap.exists()) {
+            message.textContent = "目前無法取得註冊名額，暫時不能註冊。";
+            return;
+        }
+        const quotaData = quotaSnap.data();
+        const remaining = Number(quotaData.remainingRegistrations);
+        if (!Number.isInteger(remaining) || remaining < 0) {
+            message.textContent = "註冊名額資料異常，請稍後再試。";
+            return;
+        }
+        if (remaining <= 0) {
+            message.textContent = "本期註冊驗證名額已滿，請等待下一個名額週期。";
+            return;
+        }
+
+        message.textContent = "正在建立待驗證帳號……";
         const authEmail = `${username}@uschool-login.invalid`;
+        const userCredential = await createUserWithEmailAndPassword(auth, authEmail, password);
+        const user = userCredential.user;
+        createdAuthUser = user;
 
-        const userCredential = await createUserWithEmailAndPassword(
-            auth,
-            authEmail,
-            password
-        );
-
-        
-
-        // 將使用者資料儲存到 Firestore
         await setDoc(doc(db, "users", user.uid), {
             name: name,
             username: username,
             email: email,
             house: house,
             role: "student",
-            status: "active",
-            createdAt: new Date()
+            status: "pendingEmailVerification",
+            emailVerified: false,
+            createdAt: serverTimestamp()
+        });
+        profileCreated = true;
+
+        const queueId = `registration_${user.uid}`;
+        await setDoc(doc(db, "emailNotificationQueue", queueId), {
+            uid: user.uid,
+            type: "registration_verification",
+            recipient: email,
+            priority: 0,
+            status: "pending",
+            attempts: 0,
+            createdAt: serverTimestamp()
         });
 
-        
-
-        message.textContent = "註冊成功！歡迎使用";
-        
-        console.log("[Register] Authentication 建立成功");
-
-        console.log(
-            "[Register] UID:",
-            userCredential.user.uid
-        );
-
-        await routeAfterLogin(userCredential);
-        console.log("登入使用者：", userData);
         registerForm.reset();
-
+        showEmailVerificationPanel(user.uid, email);
     } catch (error) {
-        console.error(error);
+        console.error("註冊流程失敗：", error);
+
+        // 若 Firebase Auth 已建立，但 Firestore 使用者文件完全沒建立，清理孤立 Auth 帳號。
+        if (createdAuthUser && !profileCreated) {
+            try {
+                await deleteUser(createdAuthUser);
+            } catch (cleanupError) {
+                console.error("清理未完成註冊帳號失敗：", cleanupError);
+            }
+        }
+
+        // 若使用者文件已建立，保留待驗證狀態，不要刪除帳號。
+        if (createdAuthUser && profileCreated) {
+            showEmailVerificationPanel(createdAuthUser.uid, email);
+            verificationStatus.textContent = "待驗證帳號已建立，但郵件任務建立時發生錯誤。請重新整理後登入；若仍未出現寄送任務，請聯絡管理員。";
+            return;
+        }
 
         if (error.code === "auth/email-already-in-use") {
-            message.textContent = "這個帳號已經被使用了。";
+            message.textContent = "這個使用者帳號已經被使用，請直接登入。";
         } else if (error.code === "auth/weak-password") {
             message.textContent = "密碼強度不足。";
+        } else if (error.code === "permission-denied") {
+            message.textContent = "目前 Firestore 權限尚未設定完成，請聯絡管理員。";
         } else {
             message.textContent = "註冊失敗：" + error.message;
         }

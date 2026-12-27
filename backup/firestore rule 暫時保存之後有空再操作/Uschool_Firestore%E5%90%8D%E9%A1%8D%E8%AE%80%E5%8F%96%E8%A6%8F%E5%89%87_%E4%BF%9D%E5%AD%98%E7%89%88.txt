@@ -1,0 +1,78 @@
+Uschool 校園知識交流平台
+Firestore 註冊名額讀取規則｜保存版
+整理日期：2026-12-26
+
+用途
+----
+讓尚未登入的訪客在註冊前讀取 Firestore 根層級文件：
+systemSettings/emailRegistrationQuota
+供註冊須知彈窗顯示目前剩餘名額。
+
+一、需要的規則片段
+------------------
+match /systemSettings/{settingId} {
+    // 訪客只能讀取指定的註冊名額文件
+    allow get: if settingId == "emailRegistrationQuota";
+
+    // 不允許列出集合、建立、修改或刪除
+    allow list, create, update, delete: if false;
+}
+
+二、正確放置位置
+----------------
+Firebase Console → Firestore Database → Rules。
+
+規則必須放在最外層的：
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 放在這個位置，與以下根層級集合規則並列：
+    // match /users/{userId}
+    // match /teacherApplications/{userId}
+    // match /questions/{questionId}
+    // match /systemSettings/{settingId}
+
+  }
+}
+
+不可放在 match /users/{userId} 或 match /questions/{questionId} 裡，
+否則它授權的會是巢狀子集合，而不是 /systemSettings/emailRegistrationQuota。
+
+三、此規則提供的能力
+--------------------
+允許：
+- 尚未登入的訪客讀取單一文件 systemSettings/emailRegistrationQuota。
+
+不允許：
+- 訪客列出整個 systemSettings 集合。
+- 訪客建立、修改或刪除 systemSettings 文件。
+
+四、此規則不會做到的事
+----------------------
+- 不會自動扣除 remainingRegistrations。
+- 不會保證同一個剩餘名額只分配給一位註冊者。
+- 不會在額度歸零時自動停止 Firebase Authentication 建立帳號。
+- 不會自動重設名額或更新 resetAt。
+- 不會寄出驗證郵件或建立郵件 Queue。
+
+五、安裝提醒
+------------
+目前先保存，不必立即安裝。
+日後要安裝時：
+1. 先備份目前完整 Firestore Rules。
+2. 檢查整份規則有沒有其他涵蓋 systemSettings 的寬鬆 allow 規則。
+3. 在根層級加入本文件的片段。
+4. 先確認 Firebase Rules 編譯成功，再發布。
+5. 若目前已發布的規則已經在根層級包含相同片段，不要重複新增。
+
+六、郵件驗證與 Queue 的後續規則
+--------------------------------
+郵件驗證與 Queue 的 Firestore 集合名稱、欄位及讀寫流程尚未定案，
+因此此文件不預先建立猜測性的規則。
+待實際資料結構確定後，再依照 Apps Script 使用 Google OAuth/IAM
+存取 Firestore，或前端使用者 SDK 存取的方式，分別決定權限。
+
+備註
+----
+這是保存文件，不代表規則已套用到 Firebase 專案。

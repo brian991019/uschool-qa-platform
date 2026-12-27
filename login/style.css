@@ -608,3 +608,104 @@ h1 {
         flex: 1;
     }
 }
+
+
+
+/* ===== Email verification panel ===== */
+.email-verification-panel {
+    width: 100%;
+    margin-top: 18px;
+}
+
+.email-verification-card {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 26px 24px;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    background: #fff;
+    text-align: center;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+}
+
+.email-verification-icon {
+    font-size: 38px;
+    margin-bottom: 8px;
+}
+
+.email-verification-card h2 {
+    margin: 6px 0 10px;
+}
+
+.email-verification-address {
+    color: #2563eb;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.email-verification-status {
+    min-height: 44px;
+    line-height: 1.65;
+    color: #374151;
+}
+
+#emailVerificationForm {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+/* #verificationCode {
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+    font-size: 22px;
+    letter-spacing: 7px;
+    font-variant-numeric: tabular-nums;
+} */
+
+#verificationCode {
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+    font-size: 22px;
+    letter-spacing: 0.2em;
+    font-variant-numeric: tabular-nums;
+    padding: 14px 12px;
+}
+
+#verificationCode::placeholder {
+    letter-spacing: normal;
+    font-size: 15px;
+}
+
+.email-verification-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.email-verification-actions button {
+    cursor: pointer;
+}
+
+.email-verification-hint {
+    margin-top: 20px;
+    color: #6b7280;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* 驗證期間先隱藏登入／註冊切換，避免使用者誤切表單。 */
+body.email-verification-active .tabs {
+    display: none;
+}
+
+@media (max-width: 520px) {
+    .email-verification-card {
+        padding: 22px 16px;
+    }
+}

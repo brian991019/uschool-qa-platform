@@ -1,0 +1,102 @@
+Uschool 校園知識交流平台 — Email 驗證與 Queue 所需 Firestore Rules
+版本：v1（保存用；尚未套用）
+
+重要說明
+========
+這份文件是功能所需的「最小權限設定」，不是現在一定要馬上發布的完整安全強化方案。
+不過，只要前端要建立 pending 使用者資料、建立寄信任務及提交驗證碼，這些允許規則就必須套用；否則前端會收到 permission-denied。
+Apps Script 透過 Google OAuth + IAM 存取 Firestore，後端更新不經過 Firestore Security Rules；前端仍然受本文件的 Rules 控制。
+
+一、修改 users/{userId} 的建立條件
+=================================
+在現有 match /users/{userId} 裡，找到 allow create 區塊。
+
+1. 將：
+    && request.resource.data.status == "active"
+
+   改成：
+    && request.resource.data.status == "pendingEmailVerification"
+    && request.resource.data.emailVerified == false
+
+2. 在 keys().hasAll([...]) 與 keys().hasOnly([...]) 兩個欄位清單中，都加入：
+    "emailVerified",
+
+3. 建議在 allow create 條件最後加入：
+    && request.resource.data.createdAt == request.time;
+
+原因：前端先建立「待驗證」的學生資料，不會自行建立 active 帳號。Apps Script 驗證正確後，會透過 IAM 把 status 更新成 active，並寫入 emailVerified、emailVerifiedAt。
+
+二、在 documents 根層級新增郵件 Queue 規則
+========================================
+把以下區塊放在：
+match /databases/{database}/documents {
+的內部，與 users、questions、teacherApplications 等根層級 match 並列。
+不要放在 users/{userId} 裡面。
+
+// 註冊驗證郵件佇列：使用者只能建立自己的首次驗證／重寄任務，且只能讀取自己的任務狀態。
+match /emailNotificationQueue/{jobId} {
+    allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.type in [
+            "registration_verification",
+            "registration_verification_resend"
+        ]
+        && request.resource.data.recipient is string
+        && request.resource.data.priority is int
+        && request.resource.data.status == "pending"
+        && request.resource.data.attempts == 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasAll([
+            "uid", "type", "recipient", "priority", "status", "attempts", "createdAt"
+        ])
+        && request.resource.data.keys().hasOnly([
+            "uid", "type", "recipient", "priority", "status", "attempts", "createdAt"
+        ]);
+
+    allow get: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+    allow list, update, delete: if false;
+}
+
+// 使用者提交驗證碼：只能新增自己的單次提交紀錄，不能讀取別人的紀錄或自行改成 verified。
+match /emailVerificationSubmissions/{submissionId} {
+    allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.code is string
+        && request.resource.data.code.matches("^[0-9]{8}$")
+        && request.resource.data.queueId is string
+        && request.resource.data.status == "pending"
+        && request.resource.data.submittedAt == request.time
+        && request.resource.data.keys().hasAll([
+            "uid", "code", "queueId", "status", "submittedAt"
+        ])
+        && request.resource.data.keys().hasOnly([
+            "uid", "code", "queueId", "status", "submittedAt"
+        ]);
+
+    allow get: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+    allow list, update, delete: if false;
+}
+
+// 驗證碼雜湊與到期時間只由 Apps Script 後端管理。
+match /emailVerificationSecrets/{uid} {
+    allow read, write: if false;
+}
+
+三、確認註冊名額文件位於根層級
+==============================
+如果目前 Rules 已有正確的根層級 systemSettings 規則，就不要重複加入。
+應為：
+
+match /systemSettings/{settingId} {
+    allow get: if settingId == "emailRegistrationQuota";
+    allow list, create, update, delete: if false;
+}
+
+四、重要備註
+============
+1. Firestore Rules 的 allow 條件採 OR 合併；若其他 match 也允許同一路徑，這裡的 false 不會覆蓋別處的 true。
+2. Apps Script 後端帳號需要在 Google Cloud IAM 取得 Cloud Datastore User（roles/datastore.user）角色。後端使用 Google OAuth token 時由 IAM 授權，會略過 Firestore Security Rules。
+3. 本文件未提供一般留言通知的前端建立規則；目前此版先完成註冊驗證與重寄。一般通知的事件來源會在後續串接留言／教師回覆時再定義。
+4. 若要真正啟用，需將本文件條件合併進現有完整 Rules；不要只把這份片段直接覆蓋整份 Rules。

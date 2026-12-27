@@ -1,0 +1,77 @@
+Uschool 校園知識交流平台
+Firestore 名額文件讀取規則｜暫存安裝說明
+
+用途
+----
+讓尚未登入的訪客在註冊前，讀取 Firestore 根層級文件：
+systemSettings/emailRegistrationQuota
+以便註冊須知彈窗顯示目前剩餘名額。
+
+注意：這只是「讀取權限」，不是註冊名額扣除或安全防護的完整方案。
+它不會自動扣除名額、不會重設名額，也不會寄送郵件。
+
+一、要加入的規則
+----------------
+match /systemSettings/{settingId} {
+    // 訪客可以直接讀取指定的註冊名額文件
+    allow get: if settingId == "emailRegistrationQuota";
+
+    // 不允許列出整個集合，也不允許前端建立、修改或刪除
+    allow list, create, update, delete: if false;
+}
+
+二、要放在哪裡
+--------------
+Firebase Console → Firestore Database → Rules。
+
+在最外層：
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 放在這個位置，與 users、questions、teacherApplications 等
+    // 根層級 match 區塊同一層。
+
+  }
+}
+
+重要：不要把 systemSettings 規則放進 match /users/{userId} 裡，
+也不要放進 match /questions/{questionId} 裡。
+否則路徑會變成子集合，無法授權根層級的
+/systemSettings/emailRegistrationQuota。
+
+三、安裝步驟（目前先保存，不必操作）
+----------------------------------
+1. 先備份 Firestore Rules 全文。
+2. 打開 Firebase Console → Firestore Database → Rules。
+3. 找到最外層 match /databases/{database}/documents 的內容。
+4. 在 users、questions 等根層級 match 區塊旁邊，加入上方整段規則。
+5. 確認沒有另一段更寬鬆的重疊規則允許所有人寫入 systemSettings。
+6. 檢查 Rules 編譯成功後才按「發布」。
+
+四、這段規則允許與禁止的事
+--------------------------
+允許：
+- 未登入訪客直接 get systemSettings/emailRegistrationQuota。
+
+禁止：
+- 訪客透過此規則 list 整個 systemSettings 集合。
+- 訪客透過此規則 create、update、delete 設定文件。
+
+五、這段規則不會做到的事
+------------------------
+- 不會自動將 remainingRegistrations 減 1。
+- 不會在額度用完時自動停止 Firebase Authentication 註冊。
+- 不會每日或每 24 小時自動重設名額。
+- 不會建立郵件 Queue 或寄送驗證碼。
+- 不等於整份 Firestore Rules 已完成正式上線安全檢查。
+
+六、與目前專案的關係
+--------------------
+註冊須知彈窗要在使用者登入前讀取名額，因此需要這個 get 權限。
+若目前已發布的完整 Rules 已經在最外層包含同樣的 systemSettings 規則，
+就不需要再新增一次。
+
+期末展建議：先完成彈窗讀取並顯示 Firestore 中的名額資料；
+名額原子扣除、註冊防濫用、郵件佇列與完整正式上線安全規則，
+可以列為後續工作。若展示時需要改變示範數字，可在 Firebase Console
+手動修改 remainingRegistrations，不要為了展示而開放訪客任意寫入。
