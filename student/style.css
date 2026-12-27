@@ -941,3 +941,20 @@ body.modal-open {
 
 }
 
+.account-notification-status {
+    padding: 9px 12px;
+    line-height: 1.5;
+    font-size: 13px;
+}
+.account-notification-status-title {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.account-notification-status-detail {
+    padding-left: 13px;
+    color: #64748b;
+}
+.account-notification-status .mail-status-dot.is-exhausted {
+    background: #dc2626;
+}

@@ -1,5 +1,35 @@
+// import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
 const navItems = document.querySelectorAll(".nav-item");
 const contentSections = document.querySelectorAll(".content-section");
+
+// const accountMailStatusDot = document.getElementById("accountMailStatusDot");
+// const accountMailQuotaText = document.getElementById("accountMailQuotaText");
+
+// const stopMailQuotaStatus = onSnapshot(
+//     doc(db, "systemSettings", "emailRegistrationQuota"),
+//     (snapshot) => {
+//         if (!snapshot.exists()) {
+//             accountMailQuotaText.textContent = "目前無法取得額度狀態";
+//             accountMailStatusDot.classList.add("is-exhausted");
+//             return;
+//         }
+//         const data = snapshot.data();
+//         const remaining = Number(data.mailQuotaRemaining ?? 0);
+//         const exhausted = data.quotaStatus === "exhausted" || remaining <= 0;
+//         accountMailStatusDot.classList.toggle("is-exhausted", exhausted);
+//         accountMailQuotaText.textContent = exhausted
+//             ? `恢復倒數：${formatQuotaCountdown(data.quotaResumeAt)}`
+//             : `剩餘寄件額度：${remaining} 位`;
+//     },
+//     (error) => {
+//         console.error("讀取郵件額度狀態失敗：", error);
+//         accountMailQuotaText.textContent = "目前無法取得額度狀態";
+//         accountMailStatusDot.classList.add("is-exhausted");
+//     }
+// );
+// //更新額度狀態
+// accountMailQuotatext.textContent = stopMailQuotaStatus;
 
 // 導覽列：切換頁面；尚未開放的入口只顯示提示。
 navItems.forEach((item) => {
